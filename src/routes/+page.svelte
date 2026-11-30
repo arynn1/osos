@@ -1,4 +1,5 @@
 <script lang="ts">
+import Algorithms from "#lib/components/landing/algorithms/Algorithms.svelte";
 import Hero from "#lib/components/landing/hero/Hero.svelte";
 </script>
 
@@ -7,3 +8,7 @@ import Hero from "#lib/components/landing/hero/Hero.svelte";
 </svelte:head>
 
 <Hero />
+
+<Algorithms />
+
+<section id="compare" aria-label="Compare"></section>

@@ -10,4 +10,11 @@ describe("home page", () => {
 			screen.getByRole("heading", { level: 1, name: "Every tick. Explained." }),
 		).toBeInTheDocument();
 	});
+
+	it("provides the sections the header links to", () => {
+		const { container } = render(HomePage);
+
+		expect(container.querySelector("#algorithms")).toBeInTheDocument();
+		expect(container.querySelector("#compare")).toBeInTheDocument();
+	});
 });
