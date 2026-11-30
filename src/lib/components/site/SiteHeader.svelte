@@ -2,6 +2,7 @@
 import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import FrameMarks from "#lib/components/ui/FrameMarks.svelte";
+import { SITE_NAME } from "#lib/site/name.ts";
 
 const links = [{ href: "/#compare", label: "Compare" }] as const;
 </script>
@@ -10,7 +11,7 @@ const links = [{ href: "/#compare", label: "Compare" }] as const;
 	<Frame as="nav" class="bar" aria-label="Main">
 		<a class="brand" href="/">
 			<span class="mark" aria-hidden="true"></span>
-			<span>Scheduling</span>
+			<span>{SITE_NAME}</span>
 		</a>
 
 		<div class="actions">

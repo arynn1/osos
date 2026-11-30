@@ -7,9 +7,10 @@ describe("SiteHeader", () => {
 		render(SiteHeader);
 
 		const nav = screen.getByRole("navigation", { name: "Main" });
-		expect(
-			within(nav).getByRole("link", { name: /Scheduling/ }),
-		).toHaveAttribute("href", "/");
+		expect(within(nav).getByRole("link", { name: "osos" })).toHaveAttribute(
+			"href",
+			"/",
+		);
 		expect(
 			within(nav).getByRole("link", { name: "Explore the algorithms" }),
 		).toHaveAttribute("href", "/#algorithms");
