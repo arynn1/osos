@@ -1,0 +1,415 @@
+<script lang="ts">
+import Activity from "@lucide/svelte/icons/activity";
+import Check from "@lucide/svelte/icons/check";
+import Clock from "@lucide/svelte/icons/clock";
+import Cpu from "@lucide/svelte/icons/cpu";
+import FlagTriangleRight from "@lucide/svelte/icons/flag-triangle-right";
+import Hourglass from "@lucide/svelte/icons/hourglass";
+import LogIn from "@lucide/svelte/icons/log-in";
+import Play from "@lucide/svelte/icons/play";
+import Plus from "@lucide/svelte/icons/plus";
+import Repeat from "@lucide/svelte/icons/repeat";
+import Timer from "@lucide/svelte/icons/timer";
+import X from "@lucide/svelte/icons/x";
+import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
+import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
+import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
+import Scrubber from "./Scrubber.svelte";
+
+interface Props {
+	processes: readonly Process[];
+	results?: readonly ProcessResult[];
+	statuses?: ReadonlyMap<string, ProcessStatus>;
+	time: number;
+	maxProcesses?: number;
+	onChange: (next: Process[]) => void;
+}
+
+let {
+	processes,
+	results = [],
+	statuses,
+	time,
+	maxProcesses = 8,
+	onChange,
+}: Props = $props();
+
+const STATUS_LABELS: Record<ProcessStatus, string> = {
+	pending: "Not arrived",
+	ready: "Waiting",
+	running: "Running",
+	done: "Done",
+};
+
+const STATUS_ICONS: Record<ProcessStatus, typeof Clock> = {
+	pending: Clock,
+	ready: Hourglass,
+	running: Play,
+	done: Check,
+};
+
+type Field = "arrival" | "burst";
+
+const MAX_ARRIVAL = 30;
+const MAX_BURST = 20;
+
+const resultsById = $derived(
+	new Map(results.map((result) => [result.id, result])),
+);
+
+const shown = (value: number | undefined, isKnown: boolean): string =>
+	value !== undefined && isKnown ? String(value) : "—";
+
+function update(index: number, field: Field, value: number): void {
+	onChange(
+		processes.map((process, position) =>
+			position === index ? { ...process, [field]: value } : process,
+		),
+	);
+}
+
+function remove(index: number): void {
+	onChange(processes.filter((_, position) => position !== index));
+}
+
+function add(): void {
+	const next = Math.max(0, ...processes.map(({ id }) => processNumber(id))) + 1;
+	const arrival = processes.at(-1)?.arrival ?? 0;
+	onChange([...processes, { id: `P${next}`, arrival, burst: 2 }]);
+}
+</script>
+
+{#snippet heading(Icon: typeof Clock, label: string)}
+	<span class="heading">
+		<Icon size={12} strokeWidth={2} aria-hidden="true" />
+		{label}
+	</span>
+{/snippet}
+
+<div class="scroller">
+	<table class="table">
+		<caption class="visually-hidden">
+			Processes
+		</caption>
+		<colgroup>
+			<col class="col-process">
+			<col class="col-input">
+			<col class="col-input">
+			<col class="col-status">
+			<col class="col-output" span="4">
+			<col class="col-action">
+		</colgroup>
+		<thead>
+			<tr>
+				<th scope="col">{@render heading(Cpu, "Process")}</th>
+				<th scope="col" class="input">{@render heading(LogIn, "Arrival")}</th>
+				<th scope="col" class="input">{@render heading(Timer, "Burst")}</th>
+				<th scope="col">{@render heading(Activity, "Status")}</th>
+				<th scope="col" class="output">{@render heading(Play, "Start")}</th>
+				<th scope="col">
+					{@render heading(FlagTriangleRight, "Completion")}
+				</th>
+				<th scope="col">{@render heading(Repeat, "Turnaround")}</th>
+				<th scope="col">{@render heading(Hourglass, "Waiting")}</th>
+				<th scope="col"><span class="visually-hidden">Remove</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each processes as process, index (process.id)}
+				{@const result = resultsById.get(process.id)}
+				{@const status = statuses?.get(process.id)}
+				{@const started = result !== undefined && result.start <= time}
+				{@const finished = result !== undefined && result.completion <= time}
+				<tr data-status={status} style:--swatch={processColor(process.id)}>
+					<th scope="row">
+						<span class="process">
+							<span class="dot" aria-hidden="true"></span>
+							{process.id}
+						</span>
+					</th>
+					<td class="input">
+						<Scrubber
+							value={process.arrival}
+							min={0}
+							max={MAX_ARRIVAL}
+							label="Arrival time for {process.id}"
+							onChange={(value) => update(index, "arrival", value)}
+						/>
+					</td>
+					<td class="input">
+						<Scrubber
+							value={process.burst}
+							min={1}
+							max={MAX_BURST}
+							label="Burst time for {process.id}"
+							onChange={(value) => update(index, "burst", value)}
+						/>
+					</td>
+					<td>
+						{#if status}
+							{@const Icon = STATUS_ICONS[status]}
+							<span class="badge" data-status={status}>
+								<Icon size={12} strokeWidth={2} aria-hidden="true" />
+								{STATUS_LABELS[status]}
+							</span>
+						{:else}
+							—
+						{/if}
+					</td>
+					<td class="numeric output">{shown(result?.start, started)}</td>
+					<td class="numeric">{shown(result?.completion, finished)}</td>
+					<td class="numeric">{shown(result?.turnaround, finished)}</td>
+					<td class="numeric strong">{shown(result?.waiting, started)}</td>
+					<td class="actions">
+						<button
+							type="button"
+							class="remove"
+							aria-label="Remove {process.id}"
+							disabled={processes.length === 1}
+							onclick={() => remove(index)}
+						>
+							<X size={14} aria-hidden="true" />
+						</button>
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</div>
+
+<div class="footer">
+	<button
+		type="button"
+		class="add"
+		onclick={add}
+		disabled={processes.length >= maxProcesses}
+	>
+		<Plus size={14} aria-hidden="true" />
+		Add process
+	</button>
+	<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
+</div>
+
+<style>
+.scroller {
+	position: relative;
+	overflow-x: auto;
+}
+
+.table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.col-process {
+	width: calc(var(--gutter) + 4.5rem);
+}
+
+.col-input {
+	width: 8.75rem;
+}
+
+.col-status {
+	width: 9.5rem;
+}
+
+.col-output {
+	width: 8rem;
+}
+
+.col-action {
+	width: calc(var(--gutter) + 3.5rem);
+}
+
+th,
+td {
+	height: 3rem;
+	padding: var(--space-2) var(--space-4);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: end;
+	white-space: nowrap;
+	font-weight: var(--weight-regular);
+	color: var(--color-text-muted);
+}
+
+thead th {
+	padding-block: var(--space-3);
+	font-size: var(--text-eyebrow);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-eyebrow);
+	text-transform: uppercase;
+	color: var(--color-text-faint);
+}
+
+tbody tr {
+	border-top: var(--hairline);
+	transition: background-color var(--duration-normal) var(--ease-out);
+}
+
+tbody tr[data-status="running"] {
+	background: var(--color-accent-wash);
+}
+
+.heading {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.input {
+	text-align: start;
+}
+
+.output {
+	border-left: 1px dashed var(--color-line);
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: 0.125rem var(--space-2);
+	border: 1px solid var(--color-line-strong);
+	border-radius: var(--radius);
+	font-size: var(--text-eyebrow);
+	font-weight: var(--weight-medium);
+	line-height: 1.4;
+	letter-spacing: var(--tracking-eyebrow);
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+	transition:
+		border-color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
+}
+
+.badge[data-status="pending"] {
+	border-style: dashed;
+	border-color: var(--color-line);
+	color: var(--color-text-faint);
+}
+
+.badge[data-status="running"] {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+	background: var(--color-accent-wash);
+}
+
+.badge[data-status="done"] {
+	border-color: transparent;
+	color: var(--color-text-muted);
+	background: var(--color-tint-strong);
+}
+
+.strong {
+	color: var(--color-text);
+}
+
+.process {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	font-weight: var(--weight-medium);
+	color: var(--color-text);
+}
+
+tr[data-status="pending"] .process {
+	color: var(--color-text-faint);
+}
+
+.dot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--swatch);
+}
+
+.remove {
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius);
+	color: var(--color-text-faint);
+	transition:
+		background-color var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
+}
+
+.remove:disabled {
+	visibility: hidden;
+}
+
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	padding: var(--space-3) var(--gutter);
+	border-top: var(--hairline);
+}
+
+.add {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: var(--control-height-sm);
+	padding-inline: var(--space-3);
+	border: 1px dashed var(--color-line-strong);
+	border-radius: var(--radius);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text-muted);
+	transition:
+		border-color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
+}
+
+.add:disabled {
+	opacity: 0.4;
+}
+
+@media (hover: hover) {
+	.remove:not(:disabled):hover {
+		color: var(--color-text);
+		background: var(--color-tint-strong);
+	}
+
+	.add:not(:disabled):hover {
+		border-color: var(--color-accent);
+		color: var(--color-text);
+		background: var(--color-accent-wash);
+	}
+}
+
+.table th:first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	padding-inline-start: var(--gutter);
+	text-align: start;
+	background: var(--color-bg);
+	box-shadow: inset -1px 0 0 var(--color-line);
+}
+
+.table tr[data-status="running"] > th:first-child {
+	background: linear-gradient(
+			var(--color-accent-wash),
+			var(--color-accent-wash)
+		)
+		var(--color-bg);
+	box-shadow:
+		inset 2px 0 0 var(--color-accent),
+		inset -1px 0 0 var(--color-line);
+}
+
+.table :is(th, td):last-child {
+	padding-inline-end: var(--gutter);
+}
+</style>
