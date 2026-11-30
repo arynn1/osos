@@ -1,0 +1,160 @@
+/* Reset, base elements and shared utilities. */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+* {
+	margin: 0;
+}
+
+html {
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	scrollbar-color: color-mix(in oklch, var(--color-text-muted) 50%, transparent)
+		var(--color-bg);
+	scrollbar-width: thin;
+}
+
+body {
+	min-height: 100dvh;
+	font-family: var(--font-sans);
+	font-size: var(--text-base);
+	font-weight: var(--weight-regular);
+	line-height: var(--leading-normal);
+	color: var(--color-text);
+	background: var(--color-bg);
+}
+
+h1,
+h2,
+h3,
+h4 {
+	font-weight: var(--weight-semibold);
+	line-height: var(--leading-snug);
+	letter-spacing: var(--tracking-tight);
+	text-wrap: balance;
+}
+
+p {
+	text-wrap: pretty;
+}
+
+img,
+picture,
+svg,
+video,
+canvas {
+	display: block;
+	max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+	font: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+	background: none;
+	border: none;
+	padding: 0;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+ul,
+ol {
+	padding: 0;
+	list-style: none;
+}
+
+code,
+kbd,
+samp,
+pre {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 2px;
+}
+
+::selection {
+	color: var(--color-on-accent);
+	background: var(--color-accent);
+}
+
+[id] {
+	scroll-margin-top: calc(var(--header-height) + var(--space-8));
+}
+
+.eyebrow {
+	font-family: var(--font-mono);
+	font-size: var(--text-eyebrow);
+	font-weight: var(--weight-medium);
+	line-height: 1.4;
+	letter-spacing: var(--tracking-eyebrow);
+	text-transform: uppercase;
+}
+
+.tone-accent {
+	color: var(--color-accent);
+}
+
+.tone-muted {
+	color: var(--color-text-muted);
+}
+
+.hatch {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		var(--color-line) 0 1px,
+		transparent 1px var(--hatch-gap)
+	);
+}
+
+.numeric {
+	font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}

@@ -1,0 +1,130 @@
+/* Design tokens: color, type, space, shape, motion. See docs/design.md. */
+
+:root {
+	color-scheme: dark;
+
+	/* Ink neutrals, tinted at hue 350 */
+	--color-bg: oklch(14.5% 0.008 350);
+	--color-surface: oklch(17.5% 0.01 350);
+	--color-surface-raised: oklch(20.5% 0.012 350);
+	--color-text: oklch(96% 0.008 350);
+	--color-text-muted: oklch(72% 0.014 350);
+	--color-text-faint: oklch(54% 0.014 350);
+	--color-line: oklch(100% 0 0 / 0.1);
+	--color-line-strong: oklch(100% 0 0 / 0.2);
+	--color-tint: oklch(100% 0 0 / 0.04);
+	--color-tint-strong: oklch(100% 0 0 / 0.08);
+	--color-overlay: oklch(14.5% 0.008 350 / 0.8);
+
+	/* Pastel pink accent */
+	--color-accent: oklch(84% 0.085 350);
+	--color-accent-hover: oklch(88% 0.07 350);
+	--color-accent-active: oklch(78% 0.1 350);
+	--color-on-accent: oklch(18% 0.03 350);
+	--color-accent-wash: oklch(84% 0.085 350 / 0.08);
+	--color-accent-glow: oklch(84% 0.085 350 / 0.16);
+	--color-danger: oklch(72% 0.16 25);
+
+	/* Hero aurora */
+	--color-aurora-a: oklch(80% 0.11 345);
+	--color-aurora-b: oklch(62% 0.2 305);
+	--color-aurora-c: oklch(56% 0.18 278);
+
+	/* Process series */
+	--color-process-1: oklch(76% 0.09 250);
+	--color-process-2: oklch(82% 0.1 80);
+	--color-process-3: oklch(80% 0.09 160);
+	--color-process-4: oklch(76% 0.09 300);
+	--color-process-5: oklch(78% 0.1 45);
+	--color-process-6: oklch(80% 0.08 205);
+	--color-process-7: oklch(82% 0.09 125);
+	--color-process-8: oklch(70% 0.04 250);
+	--color-on-process: oklch(18% 0.02 350);
+	--color-idle: oklch(100% 0 0 / 0.06);
+
+	/* Typography */
+	--font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+
+	--text-eyebrow: 0.6875rem;
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+	--text-base: 1rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.25rem;
+	--text-2xl: 1.5rem;
+	--text-3xl: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+	--text-4xl: clamp(2.25rem, 1.75rem + 2vw, 3rem);
+	--text-display: clamp(2.75rem, 1.5rem + 5vw, 5rem);
+
+	--leading-display: 1.02;
+	--leading-tight: 1.1;
+	--leading-snug: 1.3;
+	--leading-normal: 1.55;
+
+	--tracking-display: -0.04em;
+	--tracking-tight: -0.025em;
+	--tracking-eyebrow: 0.08em;
+
+	/* Space and layout */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-10: 2.5rem;
+	--space-12: 3rem;
+	--space-16: 4rem;
+	--space-20: 5rem;
+	--space-24: 6rem;
+
+	--gutter: 1.5rem;
+	--frame-max: 80rem;
+	--rail-width: 22rem;
+	--header-height: 4rem;
+	--band-height: 4rem;
+	--control-height: 2.5rem;
+	--control-height-sm: 2rem;
+	--hatch-gap: 7px;
+
+	/* Shape */
+	--radius: 2px;
+	--hairline: 1px solid var(--color-line);
+
+	/* Layers */
+	--z-raised: 10;
+	--z-sticky: 100;
+	--z-header: 200;
+
+	/* Motion */
+	--duration-fast: 150ms;
+	--duration-normal: 300ms;
+	--duration-slow: 600ms;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 640px) {
+	:root {
+		--gutter: 2.5rem;
+	}
+}
+
+@media (min-width: 1024px) {
+	:root {
+		--gutter: 3rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--duration-fast: 1ms;
+		--duration-normal: 1ms;
+		--duration-slow: 1ms;
+	}
+}
