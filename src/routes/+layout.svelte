@@ -4,8 +4,12 @@ import "@fontsource-variable/geist-mono";
 import "#lib/styles/tokens.css";
 import "#lib/styles/global.css";
 import type { Snippet } from "svelte";
+import SiteHeader from "#lib/components/site/SiteHeader.svelte";
 
 let { children }: { children: Snippet } = $props();
 </script>
 
-{@render children()}
+<SiteHeader />
+<main>
+	{@render children()}
+</main>
