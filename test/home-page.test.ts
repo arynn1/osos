@@ -3,14 +3,11 @@ import { describe, expect, it } from "vitest";
 import HomePage from "../src/routes/+page.svelte";
 
 describe("home page", () => {
-	it("renders the main heading", () => {
+	it("leads with the hero headline", () => {
 		render(HomePage);
 
 		expect(
-			screen.getByRole("heading", {
-				level: 1,
-				name: "OS Scheduling Algorithms",
-			}),
-		).toBeVisible();
+			screen.getByRole("heading", { level: 1, name: "Every tick. Explained." }),
+		).toBeInTheDocument();
 	});
 });

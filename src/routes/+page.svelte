@@ -1,5 +1,9 @@
+<script lang="ts">
+import Hero from "#lib/components/landing/hero/Hero.svelte";
+</script>
+
 <svelte:head>
 	<title>OS Scheduling Algorithms</title>
 </svelte:head>
 
-<h1>OS Scheduling Algorithms</h1>
+<Hero />
