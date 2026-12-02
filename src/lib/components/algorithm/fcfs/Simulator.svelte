@@ -4,6 +4,7 @@ import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Stage from "#lib/components/algorithm/shared/Stage.svelte";
+import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
@@ -46,6 +47,8 @@ $effect(() => {
 });
 
 $effect(() => () => playback.destroy());
+
+playCues(() => snapshot);
 </script>
 
 <div class="simulator">
@@ -115,8 +118,15 @@ $effect(() => () => playback.destroy());
 }
 
 .hint {
+	display: none;
 	font-size: var(--text-sm);
 	color: var(--color-text-faint);
+}
+
+@media (min-width: 768px) {
+	.hint {
+		display: block;
+	}
 }
 
 .error {

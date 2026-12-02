@@ -17,12 +17,9 @@ describe("ComingSoon", () => {
 		).toBeInTheDocument();
 	});
 
-	it("offers only a way back to the list", () => {
+	it("has no links", () => {
 		render(ComingSoon, { props: { algorithm: sjf } });
 
-		expect(screen.getAllByRole("link")).toHaveLength(1);
-		expect(
-			screen.getByRole("link", { name: "All algorithms" }),
-		).toHaveAttribute("href", "/#algorithms");
+		expect(screen.queryAllByRole("link")).toHaveLength(0);
 	});
 });

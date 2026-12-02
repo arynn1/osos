@@ -15,6 +15,7 @@ import X from "@lucide/svelte/icons/x";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
+import Formula from "./Formula.svelte";
 import Scrubber from "./Scrubber.svelte";
 
 interface Props {
@@ -110,10 +111,13 @@ function add(): void {
 }
 </script>
 
-{#snippet heading(Icon: typeof Clock, label: string)}
+{#snippet heading(Icon: typeof Clock, label: string, formula?: string)}
 	<span class="heading">
 		<Icon size={12} strokeWidth={2} aria-hidden="true" />
 		{label}
+		{#if formula}
+			<Formula term={label} {formula} />
+		{/if}
 	</span>
 {/snippet}
 
@@ -130,7 +134,8 @@ function add(): void {
 				<col class="col-input">
 			{/if}
 			<col class="col-status">
-			<col class="col-output" span="4">
+			<col class="col-output" span="2">
+			<col class="col-metric" span="2">
 			<col class="col-action">
 		</colgroup>
 		<thead>
@@ -148,8 +153,12 @@ function add(): void {
 				<th scope="col">
 					{@render heading(FlagTriangleRight, "Completion")}
 				</th>
-				<th scope="col">{@render heading(Repeat, "Turnaround")}</th>
-				<th scope="col">{@render heading(Hourglass, "Waiting")}</th>
+				<th scope="col" class="explained">
+					{@render heading(Repeat, "Turnaround", "Completion − Arrival")}
+				</th>
+				<th scope="col" class="explained">
+					{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
+				</th>
 				<th scope="col"><span class="visually-hidden">Remove</span></th>
 			</tr>
 		</thead>
@@ -292,6 +301,10 @@ function add(): void {
 	width: 7.5rem;
 }
 
+.col-metric {
+	width: 9.5rem;
+}
+
 .col-action {
 	width: calc(var(--gutter) + 2.5rem);
 }
@@ -340,6 +353,10 @@ tfoot .label {
 	color: var(--color-text);
 	background: var(--color-bg);
 	box-shadow: inset -1px 0 0 var(--color-line);
+}
+
+.explained {
+	cursor: help;
 }
 
 .heading {

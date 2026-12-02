@@ -11,7 +11,7 @@ const links = [{ href: "/#compare", label: "Compare" }] as const;
 	<Frame as="nav" class="bar" aria-label="Main">
 		<a class="brand" href="/">
 			<span class="mark" aria-hidden="true"></span>
-			<span>{SITE_NAME}</span>
+			<span class="name">{SITE_NAME}</span>
 		</a>
 
 		<div class="actions">
@@ -61,6 +61,11 @@ const links = [{ href: "/#compare", label: "Compare" }] as const;
 	height: 0.625rem;
 	border-radius: var(--radius);
 	background: var(--color-accent);
+}
+
+/* Line box trimmed to the x-height. */
+.name {
+	text-box: trim-both ex alphabetic;
 }
 
 .actions {

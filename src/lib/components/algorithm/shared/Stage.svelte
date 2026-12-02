@@ -21,6 +21,7 @@ const prefersReducedMotion = (): boolean =>
 	(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 const duration = prefersReducedMotion() ? 0 : MOVE_MS;
+const fadeOut = duration / 3;
 const [send, receive] = crossfade({
 	duration,
 	easing: cubicOut,
@@ -62,16 +63,22 @@ const burst = $derived(
 		<h3 class="eyebrow tone-muted lane-title">Arriving</h3>
 		<ol class="chips">
 			{#each arriving as process (process.id)}
-				<li
-					class="slot"
-					in:receive={{ key: process.id }}
-					out:send={{ key: process.id }}
-					animate:flip={{ duration }}
-				>
-					<span class="chip" style:--swatch={processColor(process.id)}>
+				<li class="slot" animate:flip={{ duration }}>
+					<span
+						class="chip"
+						style:--swatch={processColor(process.id)}
+						in:receive={{ key: process.id }}
+						out:send={{ key: process.id }}
+					>
 						{process.id}
 					</span>
-					<span class="caption numeric">t = {process.arrival}</span>
+					<span
+						class="caption numeric"
+						in:fade={{ duration }}
+						out:fade={{ duration: fadeOut }}
+					>
+						t = {process.arrival}
+					</span>
 				</li>
 			{:else}
 				<li class="slot placeholder">
@@ -86,14 +93,21 @@ const burst = $derived(
 		<h3 class="eyebrow tone-muted lane-title">Ready queue</h3>
 		<ol class="chips queue">
 			{#each snapshot.ready as id, position (id)}
-				<li
-					class="slot"
-					in:receive={{ key: id }}
-					out:send={{ key: id }}
-					animate:flip={{ duration }}
-				>
-					<span class="chip" style:--swatch={processColor(id)}>{id}</span>
-					<span class="caption" data-next={position === 0 || undefined}>
+				<li class="slot" animate:flip={{ duration }}>
+					<span
+						class="chip"
+						style:--swatch={processColor(id)}
+						in:receive={{ key: id }}
+						out:send={{ key: id }}
+					>
+						{id}
+					</span>
+					<span
+						class="caption"
+						data-next={position === 0 || undefined}
+						in:fade={{ duration }}
+						out:fade={{ duration: fadeOut }}
+					>
 						{position === 0 ? "Next" : ""}
 					</span>
 				</li>
@@ -114,20 +128,32 @@ const burst = $derived(
 		<h3 class="eyebrow lane-title cpu-title">CPU</h3>
 		<div class="core">
 			{#each running as id (id)}
-				<div
-					class="occupant"
-					in:receive={{ key: id }}
-					out:send={{ key: id }}
-					style:--swatch={processColor(id)}
-				>
-					<span class="chip large">{id}</span>
-					<span class="meter" aria-hidden="true">
+				<div class="occupant" style:--swatch={processColor(id)}>
+					<span
+						class="chip large"
+						in:receive={{ key: id }}
+						out:send={{ key: id }}
+					>
+						{id}
+					</span>
+					<span
+						class="meter"
+						aria-hidden="true"
+						in:fade={{ duration }}
+						out:fade={{ duration: fadeOut }}
+					>
 						<span
 							class="meter-fill"
 							style:--fill={burst === 0 ? 0 : Math.min(progress / burst, 1)}
 						></span>
 					</span>
-					<span class="caption numeric">{ran} of {burst}</span>
+					<span
+						class="caption numeric"
+						in:fade={{ duration }}
+						out:fade={{ duration: fadeOut }}
+					>
+						{ran} of {burst}
+					</span>
 				</div>
 			{:else}
 				<div class="occupant">
@@ -143,16 +169,22 @@ const burst = $derived(
 		<h3 class="eyebrow tone-muted lane-title">Done</h3>
 		<ol class="chips">
 			{#each done as process (process.id)}
-				<li
-					class="slot"
-					in:receive={{ key: process.id }}
-					out:send={{ key: process.id }}
-					animate:flip={{ duration }}
-				>
-					<span class="chip" style:--swatch={processColor(process.id)}>
+				<li class="slot" animate:flip={{ duration }}>
+					<span
+						class="chip"
+						style:--swatch={processColor(process.id)}
+						in:receive={{ key: process.id }}
+						out:send={{ key: process.id }}
+					>
 						{process.id}
 					</span>
-					<span class="caption numeric">t = {process.completion}</span>
+					<span
+						class="caption numeric"
+						in:fade={{ duration }}
+						out:fade={{ duration: fadeOut }}
+					>
+						t = {process.completion}
+					</span>
 				</li>
 			{:else}
 				<li class="slot placeholder">
