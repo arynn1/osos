@@ -105,7 +105,7 @@ function add(): void {
 			id: `P${next}`,
 			arrival,
 			burst: 2,
-			...(showPriority ? { priority: 1 } : {}),
+			...(showPriority ? { priority: MAX_PRIORITY } : {}),
 		},
 	]);
 }

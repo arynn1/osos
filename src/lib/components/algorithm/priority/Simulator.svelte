@@ -5,6 +5,7 @@ import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Stage from "#lib/components/algorithm/shared/Stage.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
+import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
@@ -37,7 +38,7 @@ const priorityOrder = $derived(
 	new Map(
 		processes.map((process, order) => [
 			process.id,
-			{ priority: process.priority ?? 1, order },
+			{ priority: process.priority ?? 20, order },
 		]),
 	),
 );
@@ -77,6 +78,8 @@ $effect(() => {
 });
 
 $effect(() => () => playback.destroy());
+
+playCues(() => snapshot);
 </script>
 
 <div class="simulator">
@@ -145,33 +148,49 @@ $effect(() => () => playback.destroy());
 }
 
 .heading {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: var(--space-1) var(--space-3);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "title mode";
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
 	padding: var(--space-5) var(--gutter);
 	border-bottom: var(--hairline);
 }
 
 .title {
+	grid-area: title;
 	font-size: var(--text-base);
 }
 
 .hint {
+	display: none;
+	grid-area: hint;
 	font-size: var(--text-sm);
 	color: var(--color-text-faint);
 }
 
 .mode {
+	grid-area: mode;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2);
-	margin-inline-start: auto;
 }
 
 .mode-label {
 	min-inline-size: 11em;
 	text-align: end;
+}
+
+@media (min-width: 768px) {
+	.heading {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "title hint mode";
+		align-items: baseline;
+	}
+
+	.hint {
+		display: block;
+	}
 }
 
 .error {
