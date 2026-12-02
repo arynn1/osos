@@ -1,8 +1,10 @@
 <script lang="ts">
+import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import { modesLabel } from "#lib/algorithms/labels.ts";
 import { ALGORITHMS } from "#lib/algorithms/registry.ts";
 import type { Algorithm } from "#lib/algorithms/types.ts";
 import Aurora from "#lib/components/ui/aurora/Aurora.svelte";
+import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 
 interface Props {
@@ -22,6 +24,10 @@ const number = $derived(
 	<Frame class="intro-frame">
 		<Aurora />
 		<div class="copy">
+			<Button href="/#algorithms" size="sm" class="back">
+				<ArrowLeft size={14} aria-hidden="true" />
+				All algorithms
+			</Button>
 			<div class="kicker">
 				<p class="eyebrow tone-accent">{number} / {algorithm.shortName}</p>
 				<p class="eyebrow tone-muted mode">{modesLabel(algorithm.modes)}</p>
@@ -49,6 +55,11 @@ const number = $derived(
 	align-content: start;
 	gap: var(--space-6);
 	padding: var(--space-12) var(--gutter) 9rem;
+}
+
+.copy :global(.back) {
+	justify-self: start;
+	background: var(--color-overlay);
 }
 
 .name {
@@ -97,6 +108,10 @@ const number = $derived(
 
 	.copy > :nth-child(3) {
 		animation-delay: 160ms;
+	}
+
+	.copy > :nth-child(4) {
+		animation-delay: 240ms;
 	}
 }
 </style>

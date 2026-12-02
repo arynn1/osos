@@ -80,7 +80,7 @@ Shared pieces live in `src/lib/components/ui` and know nothing about a page.
 
 `/[slug]` renders `algorithm/Intro` and, when one exists in `algorithm/pages.ts`, the algorithm's simulator.
 
-- **Intro.** Full frame width over an `Aurora`, shorter than the landing hero (22rem, 24rem from 1024px): `NN / Short name` eyebrow with the mode as an outline mono tag beside it, the name at display size, then the tagline.
+- **Intro.** Full frame width over an `Aurora`, shorter than the landing hero (22rem, 24rem from 1024px): a small outline "All algorithms" back link (arrow-left, overlay fill) to `/#algorithms`, the `NN / Short name` eyebrow with the mode as an outline mono tag beside it, the name at display size, then the tagline.
 - **Narration** is a visually hidden live region: screen readers hear each tick; sighted readers follow the lanes and the counter.
 - **Coming soon.** An algorithm without a simulator shows the hatch band, then a centred block: a hatched ghost slot with a construction icon, "Simulator in progress" eyebrow, "The SJF simulator is on its way.", the algorithm's summary and one outline "All algorithms" link back.
 - **Not found and errors.** `+error.svelte` renders `site/NotFound`, a centred state like coming soon: a hatched ghost slot with an icon (search-x, or triangle-exclamation-point for other errors), the status in large accent mono, "Page not found." (or "Something went wrong."), one line, and one outline "Go back home" button.
