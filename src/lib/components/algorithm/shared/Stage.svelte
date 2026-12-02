@@ -219,16 +219,12 @@ const burst = $derived(
 .ready,
 .cpu {
 	grid-column: 1 / -1;
-	grid-template-rows: auto var(--_row);
 	border-bottom: var(--hairline);
 }
 
 .ready {
-	grid-template-rows: auto var(--_area);
-}
-
-.ready {
 	order: -1;
+	grid-template-rows: auto var(--_area);
 }
 
 .cpu {
