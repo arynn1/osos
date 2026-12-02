@@ -19,6 +19,26 @@ const compareByArrival = (a: Entry, b: Entry): number =>
 const compareByPriority = (a: Entry, b: Entry): number =>
 	a.priority - b.priority || compareByArrival(a, b);
 
+const toEntry = (process: Process, order: number): Entry => ({
+	process,
+	priority: process.priority ?? Number.POSITIVE_INFINITY,
+	order,
+});
+
+/* Orders process ids the way the scheduler picks among ready processes. */
+export function readyOrder(
+	processes: readonly Process[],
+): (a: { id: string }, b: { id: string }) => number {
+	const entries = new Map(
+		processes.map((process, order) => [process.id, toEntry(process, order)]),
+	);
+	return (a, b) => {
+		const left = entries.get(a.id);
+		const right = entries.get(b.id);
+		return left && right ? compareByPriority(left, right) : 0;
+	};
+}
+
 export function priority(
 	processes: readonly Process[],
 	preemptive: boolean,
@@ -29,7 +49,7 @@ export function priority(
 		if (process.priority === undefined) {
 			throw new RangeError(`Process "${process.id}" needs a priority`);
 		}
-		return { process, priority: process.priority, order };
+		return toEntry(process, order);
 	});
 
 	const arrivalOrder = entries.toSorted(compareByArrival);

@@ -60,12 +60,6 @@ let { algorithm }: Props = $props();
 	color: var(--color-text-muted);
 }
 
-@media (min-width: 640px) {
-	:global(.coming-soon) {
-		min-height: 70.5rem;
-	}
-}
-
 @media (min-width: 1024px) {
 	:global(.coming-soon) {
 		min-height: 54rem;
