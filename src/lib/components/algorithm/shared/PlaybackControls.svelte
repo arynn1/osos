@@ -169,12 +169,29 @@ const fill = $derived(
 @media (max-width: 639px) {
 	.controls {
 		grid-template-columns: auto minmax(0, 1fr) auto;
-		row-gap: var(--space-3);
+		grid-template-areas:
+			"scrub scrub clock"
+			"play . steps";
+		row-gap: var(--space-4);
+		padding-block: var(--space-5) var(--space-4);
+	}
+
+	.play {
+		grid-area: play;
+	}
+
+	.scrubber {
+		grid-area: scrub;
+	}
+
+	.clock {
+		grid-area: clock;
+		justify-self: end;
+		inline-size: 4rem;
 	}
 
 	.steps {
-		grid-column: 1 / -1;
-		justify-content: center;
+		grid-area: steps;
 	}
 }
 </style>

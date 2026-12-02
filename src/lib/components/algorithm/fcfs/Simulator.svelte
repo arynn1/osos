@@ -115,8 +115,15 @@ $effect(() => () => playback.destroy());
 }
 
 .hint {
+	display: none;
 	font-size: var(--text-sm);
 	color: var(--color-text-faint);
+}
+
+@media (min-width: 768px) {
+	.hint {
+		display: block;
+	}
 }
 
 .error {
