@@ -1,0 +1,175 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import { untrack } from "svelte";
+import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
+import Frame from "#lib/components/ui/Frame.svelte";
+import { narrate } from "#lib/scheduling/shared/narrate.ts";
+import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
+import type {
+	Process,
+	ProcessResult,
+	Schedule,
+} from "#lib/scheduling/shared/types.ts";
+import PlaybackControls from "./PlaybackControls.svelte";
+import { Playback } from "./playback.svelte.ts";
+import Stage from "./Stage.svelte";
+import { playCues } from "./sound.svelte.ts";
+import WorkloadTable from "./WorkloadTable.svelte";
+
+interface Props {
+	processes: Process[];
+	schedule: () => Schedule;
+	hint: string;
+	compareReady?: (a: ProcessResult, b: ProcessResult) => number;
+	showPriority?: boolean;
+	control?: Snippet;
+	onProcessesChange: (next: Process[]) => void;
+}
+
+let {
+	processes,
+	schedule,
+	hint,
+	compareReady,
+	showPriority = false,
+	control,
+	onProcessesChange,
+}: Props = $props();
+
+type Outcome =
+	| { schedule: Schedule; error: null }
+	| { schedule: null; error: string };
+
+const playback = new Playback();
+
+const outcome = $derived.by((): Outcome => {
+	try {
+		return { schedule: schedule(), error: null };
+	} catch (failure) {
+		if (failure instanceof RangeError)
+			return { schedule: null, error: failure.message };
+		throw failure;
+	}
+});
+
+const makespan = $derived(outcome.schedule?.segments.at(-1)?.end ?? 0);
+const snapshot = $derived(
+	outcome.schedule
+		? snapshotAt(outcome.schedule, playback.tick, compareReady)
+		: null,
+);
+const story = $derived(
+	outcome.schedule ? narrate(outcome.schedule, playback.tick) : "",
+);
+
+$effect(() => {
+	const end = makespan;
+	untrack(() => playback.load(end));
+});
+
+$effect(() => () => playback.destroy());
+
+playCues(() => snapshot);
+</script>
+
+<div class="simulator">
+	<Frame class="workspace">
+		<section class="view" aria-label="Simulation">
+			{#if outcome.schedule && snapshot}
+				<p class="visually-hidden" aria-live="polite">{story}</p>
+				<Stage schedule={outcome.schedule} {snapshot} time={playback.time} />
+				<div class="timeline">
+					<TimelineChart
+						schedule={outcome.schedule}
+						time={playback.time}
+						isLive={playback.isPlaying}
+					/>
+				</div>
+				<PlaybackControls {playback} />
+			{:else}
+				<p class="error" role="alert">{outcome.error}</p>
+			{/if}
+		</section>
+
+		<section class="workload" aria-labelledby="workload-title">
+			<header class="heading">
+				<h2 id="workload-title" class="title">Processes</h2>
+				<p class="hint">{hint}</p>
+				{#if control}
+					<div class="control">{@render control()}</div>
+				{/if}
+			</header>
+			<WorkloadTable
+				{processes}
+				results={outcome.schedule?.results}
+				statuses={snapshot?.statuses}
+				time={playback.tick}
+				{showPriority}
+				onChange={onProcessesChange}
+			/>
+		</section>
+	</Frame>
+</div>
+
+<style>
+.view,
+.workload {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.timeline {
+	padding: var(--space-6) var(--gutter) var(--space-4);
+	border-bottom: var(--hairline);
+}
+
+.workload {
+	border-top: var(--hairline);
+}
+
+.heading {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "title control";
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+	padding: var(--space-5) var(--gutter);
+	border-bottom: var(--hairline);
+}
+
+.title {
+	grid-area: title;
+	font-size: var(--text-base);
+}
+
+.hint {
+	display: none;
+	grid-area: hint;
+	font-size: var(--text-sm);
+	color: var(--color-text-faint);
+}
+
+.control {
+	grid-area: control;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+	.heading {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "title hint control";
+		align-items: baseline;
+	}
+
+	.hint {
+		display: block;
+	}
+}
+
+.error {
+	padding: var(--space-10) var(--gutter);
+	color: var(--color-danger);
+}
+</style>
