@@ -1,5 +1,6 @@
 <script lang="ts">
 import Activity from "@lucide/svelte/icons/activity";
+import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import Check from "@lucide/svelte/icons/check";
 import Clock from "@lucide/svelte/icons/clock";
 import Cpu from "@lucide/svelte/icons/cpu";
@@ -23,6 +24,7 @@ interface Props {
 	statuses?: ReadonlyMap<string, ProcessStatus>;
 	time: number;
 	maxProcesses?: number;
+	showPriority?: boolean;
 	onChange: (next: Process[]) => void;
 }
 
@@ -32,6 +34,7 @@ let {
 	statuses,
 	time,
 	maxProcesses = 8,
+	showPriority = false,
 	onChange,
 }: Props = $props();
 
@@ -49,10 +52,11 @@ const STATUS_ICONS: Record<ProcessStatus, typeof Clock> = {
 	done: Check,
 };
 
-type Field = "arrival" | "burst";
+type Field = "arrival" | "burst" | "priority";
 
 const MAX_ARRIVAL = 30;
 const MAX_BURST = 20;
+const MAX_PRIORITY = 20;
 
 const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
@@ -95,7 +99,15 @@ function remove(index: number): void {
 function add(): void {
 	const next = Math.max(0, ...processes.map(({ id }) => processNumber(id))) + 1;
 	const arrival = processes.at(-1)?.arrival ?? 0;
-	onChange([...processes, { id: `P${next}`, arrival, burst: 2 }]);
+	onChange([
+		...processes,
+		{
+			id: `P${next}`,
+			arrival,
+			burst: 2,
+			...(showPriority ? { priority: MAX_PRIORITY } : {}),
+		},
+	]);
 }
 </script>
 
@@ -110,7 +122,7 @@ function add(): void {
 {/snippet}
 
 <div class="scroller">
-	<table class="table">
+	<table class="table" data-priority={showPriority || undefined}>
 		<caption class="visually-hidden">
 			Processes
 		</caption>
@@ -118,6 +130,9 @@ function add(): void {
 			<col class="col-process">
 			<col class="col-input">
 			<col class="col-input">
+			{#if showPriority}
+				<col class="col-input">
+			{/if}
 			<col class="col-status">
 			<col class="col-output" span="2">
 			<col class="col-metric" span="2">
@@ -128,6 +143,11 @@ function add(): void {
 				<th scope="col">{@render heading(Cpu, "Process")}</th>
 				<th scope="col" class="input">{@render heading(LogIn, "Arrival")}</th>
 				<th scope="col" class="input">{@render heading(Timer, "Burst")}</th>
+				{#if showPriority}
+					<th scope="col" class="input">
+						{@render heading(ArrowUpDown, "Priority")}
+					</th>
+				{/if}
 				<th scope="col">{@render heading(Activity, "Status")}</th>
 				<th scope="col" class="output">{@render heading(Play, "Start")}</th>
 				<th scope="col">
@@ -173,6 +193,17 @@ function add(): void {
 							onChange={(value) => update(index, "burst", value)}
 						/>
 					</td>
+					{#if showPriority}
+						<td class="input">
+							<Scrubber
+								value={process.priority ?? 1}
+								min={1}
+								max={MAX_PRIORITY}
+								label="Priority for {process.id}"
+								onChange={(value) => update(index, "priority", value)}
+							/>
+						</td>
+					{/if}
 					<td>
 						{#if status}
 							{@const Icon = STATUS_ICONS[status]}
@@ -207,6 +238,9 @@ function add(): void {
 				<td class="label">Average</td>
 				<td class="input"></td>
 				<td class="input"></td>
+				{#if showPriority}
+					<td class="input"></td>
+				{/if}
 				<td></td>
 				<td class="numeric output">—</td>
 				<td class="numeric">—</td>
@@ -239,6 +273,7 @@ function add(): void {
 
 .table {
 	width: 100%;
+	min-width: calc(2 * var(--gutter) + 63rem);
 	table-layout: fixed;
 	border-collapse: collapse;
 	font-family: var(--font-mono);
@@ -246,20 +281,24 @@ function add(): void {
 	font-variant-numeric: tabular-nums;
 }
 
+.table[data-priority] {
+	min-width: calc(2 * var(--gutter) + 70.75rem);
+}
+
 .col-process {
-	width: calc(var(--gutter) + 4.5rem);
+	width: calc(var(--gutter) + 6rem);
 }
 
 .col-input {
-	width: 8.75rem;
+	width: 7.75rem;
 }
 
 .col-status {
-	width: 9.5rem;
+	width: 9rem;
 }
 
 .col-output {
-	width: 8rem;
+	width: 7.5rem;
 }
 
 .col-metric {
@@ -267,13 +306,13 @@ function add(): void {
 }
 
 .col-action {
-	width: calc(var(--gutter) + 3.5rem);
+	width: calc(var(--gutter) + 2.5rem);
 }
 
 th,
 td {
 	height: 3rem;
-	padding: var(--space-2) var(--space-4);
+	padding: var(--space-2) var(--space-3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	text-align: end;

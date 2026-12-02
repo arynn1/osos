@@ -224,6 +224,10 @@ const burst = $derived(
 }
 
 .ready {
+	grid-template-rows: auto var(--_area);
+}
+
+.ready {
 	order: -1;
 }
 

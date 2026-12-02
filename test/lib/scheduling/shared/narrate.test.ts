@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import { fcfs } from "#lib/scheduling/fcfs/scheduler.ts";
+import { priority } from "#lib/scheduling/priority/scheduler.ts";
 import { narrate } from "#lib/scheduling/shared/narrate.ts";
 
 const schedule = fcfs(SAMPLE_WORKLOAD);
@@ -50,5 +51,16 @@ describe("narrate", () => {
 
 	it("asks for input when there is nothing to schedule", () => {
 		expect(narrate(fcfs([]), 0)).toBe("Add a process to see a schedule.");
+	});
+
+	it("tracks resumed execution across preemptions", () => {
+		const preemptive = priority(SAMPLE_WORKLOAD, true);
+
+		expect(narrate(preemptive, 6)).toBe(
+			"P4 finishes. P1 resumes. Waiting: P3, P5.",
+		);
+		expect(narrate(preemptive, 7)).toBe(
+			"P1 keeps running (2 of 5 ticks done). Waiting: P3, P5.",
+		);
 	});
 });

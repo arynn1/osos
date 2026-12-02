@@ -10,6 +10,20 @@ const list = (names: readonly string[]): string =>
 const ticks = (count: number): string =>
 	`${count} ${count === 1 ? "tick" : "ticks"}`;
 
+const ranBy = (
+	segments: Schedule["segments"],
+	process: string,
+	at: number,
+): number =>
+	segments.reduce(
+		(sum, segment) =>
+			segment.kind === "run" && segment.process === process
+				? sum +
+					Math.min(Math.max(at - segment.start, 0), segment.end - segment.start)
+				: sum,
+		0,
+	);
+
 export function narrate(schedule: Schedule, time: number): string {
 	const { segments, results } = schedule;
 	if (results.length === 0) return "Add a process to see a schedule.";
@@ -40,19 +54,22 @@ export function narrate(schedule: Schedule, time: number): string {
 	);
 
 	if (starting?.kind === "run") {
-		const waited =
-			time -
-			(results.find(({ id }) => id === starting.process)?.arrival ?? time);
-		sentences.push(
-			waited === 0
-				? `${starting.process} starts right away.`
-				: `${starting.process} starts after waiting ${ticks(waited)}.`,
-		);
+		const record = results.find(({ id }) => id === starting.process);
+		if (record && record.start < time) {
+			sentences.push(`${starting.process} resumes.`);
+		} else {
+			const waited = time - (record?.arrival ?? time);
+			sentences.push(
+				waited === 0
+					? `${starting.process} starts right away.`
+					: `${starting.process} starts after waiting ${ticks(waited)}.`,
+			);
+		}
 	} else if (starting?.kind === "idle") {
 		sentences.push(`The CPU idles until t = ${starting.end}.`);
 	} else if (current?.kind === "run") {
 		const burst = results.find(({ id }) => id === current.process)?.burst ?? 0;
-		const done = burst - (current.end - time);
+		const done = ranBy(segments, current.process, time);
 		sentences.push(
 			`${current.process} keeps running (${done} of ${ticks(burst)} done).`,
 		);
