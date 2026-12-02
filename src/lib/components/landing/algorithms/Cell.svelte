@@ -1,9 +1,9 @@
 <script lang="ts">
 import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import { modesLabel } from "#lib/algorithms/labels.ts";
-import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import type { Algorithm } from "#lib/algorithms/types.ts";
-import GanttStrip from "#lib/components/gantt/GanttStrip.svelte";
+import Motif from "./Motif.svelte";
+import { MOTIFS } from "./motifs.ts";
 
 interface Props {
 	algorithm: Algorithm;
@@ -13,15 +13,14 @@ interface Props {
 let { algorithm, index }: Props = $props();
 
 const number = $derived(String(index + 1).padStart(2, "0"));
+const motif = $derived(MOTIFS[algorithm.slug]);
 </script>
 
 <article class="cell" aria-labelledby="cell-{algorithm.slug}">
 	<div class="preview">
-		<GanttStrip
-			segments={algorithm.preview}
-			processes={SAMPLE_WORKLOAD}
-			label="{algorithm.name} timeline for the sample workload"
-		/>
+		{#if motif}
+			<Motif {motif} />
+		{/if}
 	</div>
 
 	<div class="body">
@@ -62,7 +61,8 @@ const number = $derived(String(index + 1).padStart(2, "0"));
 }
 
 .preview {
-	padding: var(--space-6) var(--space-6) var(--space-4);
+	container-type: inline-size;
+	padding: var(--space-8) var(--space-6);
 	border-bottom: var(--hairline);
 	background: var(--color-surface);
 }
