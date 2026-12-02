@@ -1,8 +1,6 @@
 <script lang="ts">
-import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import Construction from "@lucide/svelte/icons/construction";
 import type { Algorithm } from "#lib/algorithms/types.ts";
-import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 
 interface Props {
@@ -21,19 +19,16 @@ let { algorithm }: Props = $props();
 		The {algorithm.shortName} simulator is on its way.
 	</h2>
 	<p class="lead">{algorithm.summary}</p>
-	<div class="actions">
-		<Button href="/#algorithms">
-			<ArrowLeft size={16} aria-hidden="true" />
-			All algorithms
-		</Button>
-	</div>
 </Frame>
 
 <style>
+/* Min heights match the FCFS simulator at each breakpoint. */
 :global(.coming-soon) {
 	display: grid;
+	align-content: center;
 	justify-items: center;
 	gap: var(--space-4);
+	min-height: 74.5rem;
 	padding: var(--space-20) var(--gutter);
 	text-align: center;
 }
@@ -65,11 +60,15 @@ let { algorithm }: Props = $props();
 	color: var(--color-text-muted);
 }
 
-.actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: var(--space-3);
-	margin-block-start: var(--space-4);
+@media (min-width: 640px) {
+	:global(.coming-soon) {
+		min-height: 70.5rem;
+	}
+}
+
+@media (min-width: 1024px) {
+	:global(.coming-soon) {
+		min-height: 54rem;
+	}
 }
 </style>
