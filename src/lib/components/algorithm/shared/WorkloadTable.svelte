@@ -118,7 +118,7 @@ function add(): void {
 {/snippet}
 
 <div class="scroller">
-	<table class="table">
+	<table class="table" data-priority={showPriority || undefined}>
 		<caption class="visually-hidden">
 			Processes
 		</caption>
@@ -264,6 +264,7 @@ function add(): void {
 
 .table {
 	width: 100%;
+	min-width: calc(2 * var(--gutter) + 63rem);
 	table-layout: fixed;
 	border-collapse: collapse;
 	font-family: var(--font-mono);
@@ -271,30 +272,34 @@ function add(): void {
 	font-variant-numeric: tabular-nums;
 }
 
+.table[data-priority] {
+	min-width: calc(2 * var(--gutter) + 70.75rem);
+}
+
 .col-process {
-	width: calc(var(--gutter) + 4.5rem);
+	width: calc(var(--gutter) + 6rem);
 }
 
 .col-input {
-	width: 8.75rem;
+	width: 7.75rem;
 }
 
 .col-status {
-	width: 9.5rem;
+	width: 9rem;
 }
 
 .col-output {
-	width: 8rem;
+	width: 7.5rem;
 }
 
 .col-action {
-	width: calc(var(--gutter) + 3.5rem);
+	width: calc(var(--gutter) + 2.5rem);
 }
 
 th,
 td {
 	height: 3rem;
-	padding: var(--space-2) var(--space-4);
+	padding: var(--space-2) var(--space-3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	text-align: end;
