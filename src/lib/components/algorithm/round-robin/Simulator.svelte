@@ -8,6 +8,7 @@ import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Stage from "#lib/components/algorithm/shared/Stage.svelte";
+import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
@@ -51,6 +52,8 @@ $effect(() => {
 });
 
 $effect(() => () => playback.destroy());
+
+playCues(() => snapshot);
 </script>
 
 <div class="simulator">
