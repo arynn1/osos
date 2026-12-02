@@ -1,5 +1,6 @@
 <script lang="ts">
 import Activity from "@lucide/svelte/icons/activity";
+import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import Check from "@lucide/svelte/icons/check";
 import Clock from "@lucide/svelte/icons/clock";
 import Cpu from "@lucide/svelte/icons/cpu";
@@ -22,6 +23,7 @@ interface Props {
 	statuses?: ReadonlyMap<string, ProcessStatus>;
 	time: number;
 	maxProcesses?: number;
+	showPriority?: boolean;
 	onChange: (next: Process[]) => void;
 }
 
@@ -31,6 +33,7 @@ let {
 	statuses,
 	time,
 	maxProcesses = 8,
+	showPriority = false,
 	onChange,
 }: Props = $props();
 
@@ -48,10 +51,11 @@ const STATUS_ICONS: Record<ProcessStatus, typeof Clock> = {
 	done: Check,
 };
 
-type Field = "arrival" | "burst";
+type Field = "arrival" | "burst" | "priority";
 
 const MAX_ARRIVAL = 30;
 const MAX_BURST = 20;
+const MAX_PRIORITY = 20;
 
 const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
@@ -94,7 +98,15 @@ function remove(index: number): void {
 function add(): void {
 	const next = Math.max(0, ...processes.map(({ id }) => processNumber(id))) + 1;
 	const arrival = processes.at(-1)?.arrival ?? 0;
-	onChange([...processes, { id: `P${next}`, arrival, burst: 2 }]);
+	onChange([
+		...processes,
+		{
+			id: `P${next}`,
+			arrival,
+			burst: 2,
+			...(showPriority ? { priority: 1 } : {}),
+		},
+	]);
 }
 </script>
 
@@ -114,6 +126,9 @@ function add(): void {
 			<col class="col-process">
 			<col class="col-input">
 			<col class="col-input">
+			{#if showPriority}
+				<col class="col-input">
+			{/if}
 			<col class="col-status">
 			<col class="col-output" span="4">
 			<col class="col-action">
@@ -123,6 +138,11 @@ function add(): void {
 				<th scope="col">{@render heading(Cpu, "Process")}</th>
 				<th scope="col" class="input">{@render heading(LogIn, "Arrival")}</th>
 				<th scope="col" class="input">{@render heading(Timer, "Burst")}</th>
+				{#if showPriority}
+					<th scope="col" class="input">
+						{@render heading(ArrowUpDown, "Priority")}
+					</th>
+				{/if}
 				<th scope="col">{@render heading(Activity, "Status")}</th>
 				<th scope="col" class="output">{@render heading(Play, "Start")}</th>
 				<th scope="col">
@@ -164,6 +184,17 @@ function add(): void {
 							onChange={(value) => update(index, "burst", value)}
 						/>
 					</td>
+					{#if showPriority}
+						<td class="input">
+							<Scrubber
+								value={process.priority ?? 1}
+								min={1}
+								max={MAX_PRIORITY}
+								label="Priority for {process.id}"
+								onChange={(value) => update(index, "priority", value)}
+							/>
+						</td>
+					{/if}
 					<td>
 						{#if status}
 							{@const Icon = STATUS_ICONS[status]}
@@ -198,6 +229,9 @@ function add(): void {
 				<td class="label">Average</td>
 				<td class="input"></td>
 				<td class="input"></td>
+				{#if showPriority}
+					<td class="input"></td>
+				{/if}
 				<td></td>
 				<td class="numeric output">—</td>
 				<td class="numeric">—</td>

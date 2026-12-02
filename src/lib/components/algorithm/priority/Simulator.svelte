@@ -1,9 +1,6 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import {
-	ROUND_ROBIN_QUANTUM,
-	SAMPLE_WORKLOAD,
-} from "#lib/algorithms/registry.ts";
+import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Stage from "#lib/components/algorithm/shared/Stage.svelte";
@@ -11,26 +8,50 @@ import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
-import { roundRobin } from "#lib/scheduling/round-robin/scheduler.ts";
+import { priority } from "#lib/scheduling/priority/scheduler.ts";
 import { narrate } from "#lib/scheduling/shared/narrate.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
-import type { Process, Schedule } from "#lib/scheduling/shared/types.ts";
+import type {
+	Process,
+	ProcessResult,
+	Schedule,
+} from "#lib/scheduling/shared/types.ts";
 
 type Outcome =
 	| { schedule: Schedule; error: null }
 	| { schedule: null; error: string };
 
 let processes = $state<Process[]>(
-	SAMPLE_WORKLOAD.map(({ id, arrival, burst }) => ({ id, arrival, burst })),
+	SAMPLE_WORKLOAD.map(({ id, arrival, burst, priority }) => ({
+		id,
+		arrival,
+		burst,
+		priority,
+	})),
 );
 let preemptive = $state(false);
 
 const playback = new Playback();
 
+const priorityOrder = $derived(
+	new Map(
+		processes.map((process, order) => [
+			process.id,
+			{ priority: process.priority ?? 1, order },
+		]),
+	),
+);
+
+const compareReady = (a: ProcessResult, b: ProcessResult): number =>
+	(priorityOrder.get(a.id)?.priority ?? 1) -
+		(priorityOrder.get(b.id)?.priority ?? 1) ||
+	a.arrival - b.arrival ||
+	(priorityOrder.get(a.id)?.order ?? 0) - (priorityOrder.get(b.id)?.order ?? 0);
+
 const outcome = $derived.by((): Outcome => {
 	try {
 		return {
-			schedule: roundRobin(processes, ROUND_ROBIN_QUANTUM),
+			schedule: priority(processes, preemptive),
 			error: null,
 		};
 	} catch (failure) {
@@ -42,7 +63,9 @@ const outcome = $derived.by((): Outcome => {
 
 const makespan = $derived(outcome.schedule?.segments.at(-1)?.end ?? 0);
 const snapshot = $derived(
-	outcome.schedule ? snapshotAt(outcome.schedule, playback.tick) : null,
+	outcome.schedule
+		? snapshotAt(outcome.schedule, playback.tick, compareReady)
+		: null,
 );
 const story = $derived(
 	outcome.schedule ? narrate(outcome.schedule, playback.tick) : "",
@@ -79,7 +102,8 @@ $effect(() => () => playback.destroy());
 			<header class="heading">
 				<h2 id="workload-title" class="title">Processes</h2>
 				<p class="hint">
-					Edit arrival and burst. Results fill in as the clock reaches them.
+					Edit arrival, burst, and priority. Results fill in as the clock
+					reaches them.
 				</p>
 				<span class="mode">
 					<span class="eyebrow tone-muted mode-label">
@@ -97,6 +121,7 @@ $effect(() => () => playback.destroy());
 				results={outcome.schedule?.results}
 				statuses={snapshot?.statuses}
 				time={playback.tick}
+				showPriority
 				onChange={(next) => (processes = next)}
 			/>
 		</section>

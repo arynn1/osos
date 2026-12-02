@@ -80,6 +80,7 @@ describe("computeMetrics", () => {
 	it.each([
 		["fcfs", 4.6, 7.4],
 		["sjf", 4, 6.8],
+		["priority", 4.8, 7.6],
 		["round-robin", 5.8, 8.6],
 	])(
 		"computes %s averages from the sample timeline",
