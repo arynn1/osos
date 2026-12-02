@@ -3,13 +3,18 @@ import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Pause from "@lucide/svelte/icons/pause";
 import Play from "@lucide/svelte/icons/play";
+import Volume2 from "@lucide/svelte/icons/volume-2";
+import VolumeX from "@lucide/svelte/icons/volume-x";
 import type { Playback } from "./playback.svelte.ts";
+import { sound } from "./sound.svelte.ts";
 
 interface Props {
 	playback: Playback;
 }
 
 let { playback }: Props = $props();
+
+$effect(() => sound.restore());
 
 const fill = $derived(
 	playback.end === 0 ? 0 : (playback.time / playback.end) * 100,
@@ -22,7 +27,10 @@ const fill = $derived(
 		class="control play"
 		aria-label={playback.isPlaying ? "Pause" : "Play"}
 		disabled={playback.end === 0}
-		onclick={() => playback.toggle()}
+		onclick={() => {
+			sound.unlock();
+			playback.toggle();
+		}}
 	>
 		{#if playback.isPlaying}
 			<Pause size={16} strokeWidth={0} fill="currentColor" aria-hidden="true" />
@@ -54,7 +62,10 @@ const fill = $derived(
 			class="control"
 			aria-label="Previous tick"
 			disabled={playback.time <= 0}
-			onclick={() => playback.step(-1)}
+			onclick={() => {
+				sound.unlock();
+				playback.step(-1);
+			}}
 		>
 			<ChevronLeft size={16} aria-hidden="true" />
 		</button>
@@ -63,17 +74,34 @@ const fill = $derived(
 			class="control"
 			aria-label="Next tick"
 			disabled={playback.time >= playback.end}
-			onclick={() => playback.step(1)}
+			onclick={() => {
+				sound.unlock();
+				playback.step(1);
+			}}
 		>
 			<ChevronRight size={16} aria-hidden="true" />
 		</button>
 	</div>
+
+	<button
+		type="button"
+		class="control mute"
+		aria-label={sound.isMuted ? "Unmute sound" : "Mute sound"}
+		data-muted={sound.isMuted || undefined}
+		onclick={() => sound.toggle()}
+	>
+		{#if sound.isMuted}
+			<VolumeX size={16} aria-hidden="true" />
+		{:else}
+			<Volume2 size={16} aria-hidden="true" />
+		{/if}
+	</button>
 </div>
 
 <style>
 .controls {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	grid-template-columns: auto minmax(0, 1fr) auto auto auto;
 	align-items: center;
 	gap: var(--space-4);
 	padding: var(--space-4) var(--gutter);
@@ -102,6 +130,10 @@ const fill = $derived(
 
 .steps .control + .control {
 	margin-inline-start: -1px;
+}
+
+.control.mute[data-muted] {
+	color: var(--color-text-faint);
 }
 
 .control.play {
@@ -168,13 +200,34 @@ const fill = $derived(
 
 @media (max-width: 639px) {
 	.controls {
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		row-gap: var(--space-3);
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			"scrub scrub scrub clock"
+			"play mute . steps";
+		row-gap: var(--space-4);
+		padding-block: var(--space-5) var(--space-4);
+	}
+
+	.play {
+		grid-area: play;
+	}
+
+	.scrubber {
+		grid-area: scrub;
+	}
+
+	.clock {
+		grid-area: clock;
+		justify-self: end;
+		inline-size: 4rem;
 	}
 
 	.steps {
-		grid-column: 1 / -1;
-		justify-content: center;
+		grid-area: steps;
+	}
+
+	.mute {
+		grid-area: mute;
 	}
 }
 </style>

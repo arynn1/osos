@@ -62,4 +62,41 @@ describe("Scrubber", () => {
 
 		expect(onChange.mock.calls).toEqual([[6], [20]]);
 	});
+
+	it("steps up or down when a chevron is tapped", async () => {
+		const { onChange, field } = setup();
+		const [down, up] = field.querySelectorAll<HTMLElement>("[data-step]");
+
+		await fireEvent.pointerDown(up, { pointerId: 1, button: 0, clientX: 90 });
+		await fireEvent.pointerUp(field, { pointerId: 1, clientX: 90 });
+		await fireEvent.pointerDown(down, { pointerId: 2, button: 0, clientX: 10 });
+		await fireEvent.pointerUp(field, { pointerId: 2, clientX: 10 });
+
+		expect(onChange.mock.calls).toEqual([[6], [4]]);
+	});
+
+	it("does not also step when a drag ends on a chevron", async () => {
+		const { onChange, field } = setup();
+		const up = field.querySelector<HTMLElement>('[data-step="1"]');
+		if (!up) throw new Error("missing chevron");
+
+		await fireEvent.pointerDown(up, { pointerId: 1, button: 0, clientX: 90 });
+		await fireEvent.pointerMove(field, { pointerId: 1, clientX: 106 });
+		await fireEvent.pointerUp(field, { pointerId: 1, clientX: 106 });
+
+		expect(onChange.mock.calls).toEqual([[7]]);
+	});
+
+	it("ignores a tap on the value itself", async () => {
+		const { onChange, field } = setup();
+
+		await fireEvent.pointerDown(field, {
+			pointerId: 1,
+			button: 0,
+			clientX: 50,
+		});
+		await fireEvent.pointerUp(field, { pointerId: 1, clientX: 50 });
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
 });

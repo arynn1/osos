@@ -21,4 +21,12 @@ describe("Intro", () => {
 		expect(screen.getByText("Preemptive & Non-preemptive")).toBeInTheDocument();
 		expect(screen.getByText(priority.tagline)).toBeInTheDocument();
 	});
+
+	it("links back to the algorithms directory", () => {
+		render(Intro, { props: { algorithm: priority } });
+
+		expect(
+			screen.getByRole("link", { name: "All algorithms" }),
+		).toHaveAttribute("href", "/#algorithms");
+	});
 });

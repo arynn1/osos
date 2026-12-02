@@ -27,6 +27,8 @@ interface Drag {
 	pointerId: number;
 	startX: number;
 	startValue: number;
+	tapStep: number;
+	hasMoved: boolean;
 }
 
 let drag = $state<Drag | null>(null);
@@ -50,23 +52,39 @@ function onPointerDown(event: PointerEvent): void {
 	const target = event.currentTarget as HTMLElement;
 	target.focus();
 	target.setPointerCapture?.(event.pointerId);
+	const hint = (event.target as HTMLElement).closest<HTMLElement>(
+		"[data-step]",
+	);
 	drag = {
 		pointerId: event.pointerId,
 		startX: event.clientX,
 		startValue: value,
+		tapStep: Number(hint?.dataset.step ?? 0),
+		hasMoved: false,
 	};
 }
 
 function onPointerMove(event: PointerEvent): void {
 	if (!drag || event.pointerId !== drag.pointerId) return;
 	const steps = Math.round((event.clientX - drag.startX) / PIXELS_PER_STEP);
-	emit(drag.startValue + steps);
+	if (steps !== 0) drag.hasMoved = true;
+	if (drag.hasMoved) emit(drag.startValue + steps);
 }
 
-function onPointerEnd(event: PointerEvent): void {
-	if (!drag || event.pointerId !== drag.pointerId) return;
+function release(event: PointerEvent): void {
 	(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
 	drag = null;
+}
+
+function onPointerUp(event: PointerEvent): void {
+	if (!drag || event.pointerId !== drag.pointerId) return;
+	if (!drag.hasMoved && drag.tapStep !== 0) emit(value + drag.tapStep);
+	release(event);
+}
+
+function onPointerCancel(event: PointerEvent): void {
+	if (!drag || event.pointerId !== drag.pointerId) return;
+	release(event);
 }
 </script>
 
@@ -83,12 +101,12 @@ function onPointerEnd(event: PointerEvent): void {
 	onkeydown={onKeydown}
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
-	onpointerup={onPointerEnd}
-	onpointercancel={onPointerEnd}
+	onpointerup={onPointerUp}
+	onpointercancel={onPointerCancel}
 >
-	<span class="hint" aria-hidden="true">‹</span>
+	<span class="hint" data-step="-1" aria-hidden="true">‹</span>
 	<span class="value">{value}</span>
-	<span class="hint" aria-hidden="true">›</span>
+	<span class="hint" data-step="1" aria-hidden="true">›</span>
 </span>
 
 <style>
@@ -128,7 +146,9 @@ function onPointerEnd(event: PointerEvent): void {
 }
 
 .hint {
-	text-align: center;
+	align-self: stretch;
+	display: grid;
+	place-items: center;
 	color: var(--color-text-faint);
 	transition: color var(--duration-fast) var(--ease-out);
 }
@@ -148,6 +168,18 @@ function onPointerEnd(event: PointerEvent): void {
 
 .scrubber[data-dragging] .hint {
 	color: var(--color-accent);
+}
+
+@media (pointer: coarse) {
+	.scrubber {
+		grid-template-columns: 2rem 1fr 2rem;
+		height: var(--control-height);
+	}
+
+	.hint {
+		font-size: var(--text-lg);
+		color: var(--color-text-muted);
+	}
 }
 
 @media (hover: hover) {
