@@ -2,8 +2,8 @@
 import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import Workspace from "#lib/components/algorithm/shared/Workspace.svelte";
-import { priority } from "#lib/scheduling/priority/scheduler.ts";
-import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
+import { priority, readyOrder } from "#lib/scheduling/priority/scheduler.ts";
+import type { Process } from "#lib/scheduling/shared/types.ts";
 
 let processes = $state<Process[]>(
 	SAMPLE_WORKLOAD.map(({ id, arrival, burst, priority }) => ({
@@ -15,20 +15,7 @@ let processes = $state<Process[]>(
 );
 let preemptive = $state(false);
 
-const priorityOrder = $derived(
-	new Map(
-		processes.map((process, order) => [
-			process.id,
-			{ priority: process.priority ?? 20, order },
-		]),
-	),
-);
-
-const compareReady = (a: ProcessResult, b: ProcessResult): number =>
-	(priorityOrder.get(a.id)?.priority ?? 1) -
-		(priorityOrder.get(b.id)?.priority ?? 1) ||
-	a.arrival - b.arrival ||
-	(priorityOrder.get(a.id)?.order ?? 0) - (priorityOrder.get(b.id)?.order ?? 0);
+const compareReady = $derived(readyOrder(processes));
 </script>
 
 <Workspace

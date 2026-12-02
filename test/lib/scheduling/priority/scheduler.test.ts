@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findAlgorithm, SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
-import { priority } from "#lib/scheduling/priority/scheduler.ts";
+import { priority, readyOrder } from "#lib/scheduling/priority/scheduler.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 
 const runs = (processes: readonly Process[], preemptive: boolean) =>
@@ -156,5 +156,21 @@ describe("priority", () => {
 		],
 	])("rejects %s", (_, processes) => {
 		expect(() => priority(processes, false)).toThrow(RangeError);
+	});
+
+	it("orders ready ids by priority, then arrival, then input order", () => {
+		const processes = [
+			{ id: "D", arrival: 3, burst: 1, priority: 1 },
+			{ id: "B", arrival: 0, burst: 1, priority: 2 },
+			{ id: "C", arrival: 1, burst: 1, priority: 2 },
+			{ id: "A", arrival: 0, burst: 1, priority: 2 },
+		];
+
+		expect(
+			processes
+				.map(({ id }) => ({ id }))
+				.toSorted(readyOrder(processes))
+				.map(({ id }) => id),
+		).toEqual(["D", "B", "A", "C"]);
 	});
 });
