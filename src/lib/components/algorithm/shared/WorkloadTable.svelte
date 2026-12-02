@@ -57,8 +57,27 @@ const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
 );
 
+const allFinished = $derived(
+	results.length > 0 && results.every((result) => result.completion <= time),
+);
+
+const average = (values: readonly number[]): number =>
+	values.reduce((sum, value) => sum + value, 0) / values.length;
+
+const averages = $derived(
+	allFinished
+		? {
+				turnaround: average(results.map((result) => result.turnaround)),
+				waiting: average(results.map((result) => result.waiting)),
+			}
+		: null,
+);
+
 const shown = (value: number | undefined, isKnown: boolean): string =>
 	value !== undefined && isKnown ? String(value) : "—";
+
+const shownAverage = (value: number | undefined): string =>
+	value !== undefined ? value.toFixed(2) : "—";
 
 function update(index: number, field: Field, value: number): void {
 	onChange(
@@ -174,6 +193,19 @@ function add(): void {
 				</tr>
 			{/each}
 		</tbody>
+		<tfoot>
+			<tr class="summary">
+				<td class="label">Average</td>
+				<td class="input"></td>
+				<td class="input"></td>
+				<td></td>
+				<td class="numeric output">—</td>
+				<td class="numeric">—</td>
+				<td class="numeric">{shownAverage(averages?.turnaround)}</td>
+				<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
+				<td></td>
+			</tr>
+		</tfoot>
 	</table>
 </div>
 
@@ -253,6 +285,22 @@ tbody tr {
 
 tbody tr[data-status="running"] {
 	background: var(--color-accent-wash);
+}
+
+tfoot tr {
+	border-top: var(--hairline);
+}
+
+tfoot .label {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	padding-inline-start: var(--gutter);
+	text-align: start;
+	font-weight: var(--weight-medium);
+	color: var(--color-text);
+	background: var(--color-bg);
+	box-shadow: inset -1px 0 0 var(--color-line);
 }
 
 .heading {
