@@ -1,6 +1,7 @@
 import { isHttpError } from "@sveltejs/kit";
 import { describe, expect, it } from "vitest";
 import { ALGORITHMS } from "#lib/algorithms/registry.ts";
+import { ALGORITHM_PAGES } from "#lib/components/algorithm/pages.ts";
 import { entries, load } from "../../src/routes/[slug]/+page.ts";
 
 type LoadEvent = Parameters<typeof load>[0];
@@ -16,6 +17,10 @@ describe("algorithm page route", () => {
 		expect(await loadFor("round-robin")).toEqual({
 			algorithm: ALGORITHMS.find(({ slug }) => slug === "round-robin"),
 		});
+	});
+
+	it("uses the SJF simulator for the SJF route", () => {
+		expect(ALGORITHM_PAGES.sjf).toBeDefined();
 	});
 
 	it("responds 404 for an unknown slug", async () => {
