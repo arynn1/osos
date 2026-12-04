@@ -20,7 +20,7 @@ interface Props {
 	processes: Process[];
 	schedule: () => Schedule;
 	hint: string;
-	compareReady?: (a: ProcessResult, b: ProcessResult) => number;
+	compareReady?: (a: ProcessResult, b: ProcessResult, time: number) => number;
 	showPriority?: boolean;
 	control?: Snippet;
 	onProcessesChange: (next: Process[]) => void;

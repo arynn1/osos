@@ -5,27 +5,43 @@ import {
 } from "#lib/algorithms/registry.ts";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Workspace from "#lib/components/algorithm/shared/Workspace.svelte";
-import { roundRobin } from "#lib/scheduling/round-robin/scheduler.ts";
+import {
+	readyOrder,
+	roundRobin,
+} from "#lib/scheduling/round-robin/scheduler.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 
 let processes = $state<Process[]>(
 	SAMPLE_WORKLOAD.map(({ id, arrival, burst }) => ({ id, arrival, burst })),
 );
 let quantum = $state(ROUND_ROBIN_QUANTUM);
+
+const formatQuantum = (value: number): string =>
+	value === 0 ? "∞" : String(value);
+
+const compareReady = $derived.by(() => {
+	try {
+		return readyOrder(processes, quantum);
+	} catch {
+		return undefined;
+	}
+});
 </script>
 
 <Workspace
 	{processes}
 	schedule={() => roundRobin(processes, quantum)}
 	hint="Edit arrival and burst. Results fill in as the clock reaches them."
+	{compareReady}
 	onProcessesChange={(next) => (processes = next)}
 >
 	{#snippet control()}
 		<span class="eyebrow tone-muted">Quantum</span>
 		<Scrubber
 			value={quantum}
-			min={1}
+			min={0}
 			max={20}
+			format={formatQuantum}
 			label="Time quantum"
 			onChange={(value) => (quantum = value)}
 		/>
