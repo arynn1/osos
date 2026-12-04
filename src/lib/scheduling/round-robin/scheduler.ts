@@ -12,14 +12,34 @@ interface Entry {
 	order: number;
 }
 
-export function roundRobin(
-	processes: readonly Process[],
-	quantum: number,
-): Schedule {
-	validateProcesses(processes);
-	if (!Number.isFinite(quantum) || quantum <= 0) {
-		throw new RangeError("Time quantum must be a finite, positive number");
+interface JoinEvent {
+	time: number;
+	reason: "arrival" | "requeue";
+}
+
+const JOIN_RANK: Record<JoinEvent["reason"], number> = {
+	arrival: 0,
+	requeue: 1,
+};
+
+function validateQuantum(quantum: number): void {
+	if (!Number.isFinite(quantum) || quantum < 0) {
+		throw new RangeError(
+			"Time quantum must be zero (no limit) or a positive, finite number",
+		);
 	}
+}
+
+interface Simulation {
+	schedule: Schedule;
+	joinLog: ReadonlyMap<string, readonly JoinEvent[]>;
+}
+
+function simulate(processes: readonly Process[], quantum: number): Simulation {
+	validateProcesses(processes);
+	validateQuantum(quantum);
+
+	const slice = quantum === 0 ? Number.POSITIVE_INFINITY : quantum;
 
 	const arrivalOrder: Entry[] = processes
 		.map((process, order) => ({ process, order }))
@@ -27,6 +47,9 @@ export function roundRobin(
 
 	const remaining = new Map(processes.map(({ id, burst }) => [id, burst]));
 	const started = new Map<string, number>();
+	const joinLog = new Map<string, JoinEvent[]>(
+		processes.map(({ id }) => [id, []]),
+	);
 	const queue: Entry[] = [];
 	const segments: Segment[] = [];
 	const resultsById = new Map<string, ProcessResult>();
@@ -34,12 +57,22 @@ export function roundRobin(
 	let clock = 0;
 	let cursor = 0;
 
+	const join = (
+		id: string,
+		time: number,
+		reason: JoinEvent["reason"],
+	): void => {
+		(joinLog.get(id) as JoinEvent[]).push({ time, reason });
+	};
+
 	const admitArrivals = (): void => {
 		while (
 			cursor < arrivalOrder.length &&
 			arrivalOrder[cursor].process.arrival <= clock
 		) {
-			queue.push(arrivalOrder[cursor]);
+			const entry = arrivalOrder[cursor];
+			queue.push(entry);
+			join(entry.process.id, entry.process.arrival, "arrival");
 			cursor++;
 		}
 	};
@@ -62,11 +95,11 @@ export function roundRobin(
 
 		if (!started.has(process.id)) started.set(process.id, clock);
 
-		const slice = Math.min(quantum, left);
+		const ran = Math.min(slice, left);
 		const start = clock;
-		clock += slice;
+		clock += ran;
 		segments.push({ kind: "run", process: process.id, start, end: clock });
-		remaining.set(process.id, left - slice);
+		remaining.set(process.id, left - ran);
 
 		// Processes that arrived *during* this slice join the queue before
 		// the preempted process is requeued — the standard RR convention.
@@ -86,6 +119,7 @@ export function roundRobin(
 			});
 		} else {
 			queue.push(entry);
+			join(process.id, clock, "requeue");
 		}
 
 		idleUntilNextArrival();
@@ -96,5 +130,43 @@ export function roundRobin(
 		return result ? [result] : [];
 	});
 
-	return { segments, results };
+	return { schedule: { segments, results }, joinLog };
+}
+
+export function roundRobin(
+	processes: readonly Process[],
+	quantum: number,
+): Schedule {
+	return simulate(processes, quantum).schedule;
+}
+
+/*
+ * Orders ready ids by when they last joined the queue: their arrival, or the
+ * end of their last slice. On a tie, a new arrival goes before the process
+ * that was just interrupted. Needs the current time because that order
+ * changes every tick, unlike priority's.
+ */
+export function readyOrder(
+	processes: readonly Process[],
+	quantum: number,
+): (a: { id: string }, b: { id: string }, time: number) => number {
+	const { joinLog } = simulate(processes, quantum);
+
+	const lastJoinAt = (id: string, time: number): JoinEvent | undefined => {
+		const log = joinLog.get(id);
+		if (!log) return undefined;
+		for (let index = log.length - 1; index >= 0; index--) {
+			if (log[index].time <= time) return log[index];
+		}
+		return undefined;
+	};
+
+	return (a, b, time) => {
+		const left = lastJoinAt(a.id, time);
+		const right = lastJoinAt(b.id, time);
+		if (!left || !right) return 0;
+		return (
+			left.time - right.time || JOIN_RANK[left.reason] - JOIN_RANK[right.reason]
+		);
+	};
 }

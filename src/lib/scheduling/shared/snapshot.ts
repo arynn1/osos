@@ -13,8 +13,10 @@ export interface Snapshot {
 export function snapshotAt(
 	{ segments, results }: Schedule,
 	time: number,
-	compareReady: (a: ProcessResult, b: ProcessResult) => number = (a, b) =>
-		a.arrival - b.arrival,
+	compareReady: (a: ProcessResult, b: ProcessResult, time: number) => number = (
+		a,
+		b,
+	) => a.arrival - b.arrival,
 ): Snapshot {
 	const current = segments.find(
 		(segment) =>
@@ -33,7 +35,7 @@ export function snapshotAt(
 
 	const ready = results
 		.filter(({ id }) => statuses.get(id) === "ready")
-		.toSorted(compareReady)
+		.toSorted((a, b) => compareReady(a, b, time))
 		.map(({ id }) => id);
 
 	return { time, running, ready, statuses };

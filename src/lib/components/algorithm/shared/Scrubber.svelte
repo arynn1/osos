@@ -4,10 +4,18 @@ interface Props {
 	min: number;
 	max: number;
 	label: string;
+	format?: (value: number) => string;
 	onChange: (value: number) => void;
 }
 
-let { value, min, max, label, onChange }: Props = $props();
+let {
+	value,
+	min,
+	max,
+	label,
+	format = (current) => String(current),
+	onChange,
+}: Props = $props();
 
 const PAGE_STEP = 5;
 const PIXELS_PER_STEP = 8;
@@ -96,6 +104,7 @@ function onPointerCancel(event: PointerEvent): void {
 	aria-valuenow={value}
 	aria-valuemin={min}
 	aria-valuemax={max}
+	aria-valuetext={format(value)}
 	data-dragging={drag ? "" : undefined}
 	style:--fill={fill}
 	onkeydown={onKeydown}
@@ -105,7 +114,7 @@ function onPointerCancel(event: PointerEvent): void {
 	onpointercancel={onPointerCancel}
 >
 	<span class="hint" data-step="-1" aria-hidden="true">‹</span>
-	<span class="value">{value}</span>
+	<span class="value">{format(value)}</span>
 	<span class="hint" data-step="1" aria-hidden="true">›</span>
 </span>
 
