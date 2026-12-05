@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findAlgorithm, SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
+import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 import { readyOrder, srtf } from "#lib/scheduling/srtf/scheduler.ts";
 
@@ -122,12 +123,25 @@ describe("srtf", () => {
 			{ id: "C", arrival: 1, burst: 2 },
 			{ id: "A", arrival: 0, burst: 3 },
 		];
+		const schedule = srtf(processes);
 		expect(
-			processes
-				.map(({ id }) => ({ id }))
-				.toSorted(readyOrder(processes))
+			schedule.results
+				.toSorted(readyOrder(processes)(0, schedule))
 				.map(({ id }) => id),
 		).toEqual(["D", "B", "C", "A"]);
+	});
+
+	it("orders ready ids by remaining time at the current schedule time", () => {
+		const processes = SAMPLE_WORKLOAD.map(({ id, arrival, burst }) => ({
+			id,
+			arrival,
+			burst,
+		}));
+		const schedule = srtf(processes);
+		expect(snapshotAt(schedule, 3, readyOrder(processes)).ready).toEqual([
+			"P4",
+			"P1",
+		]);
 	});
 
 	it("returns an empty schedule for no processes", () => {

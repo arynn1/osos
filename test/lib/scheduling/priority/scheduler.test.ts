@@ -165,11 +165,11 @@ describe("priority", () => {
 			{ id: "C", arrival: 1, burst: 1, priority: 2 },
 			{ id: "A", arrival: 0, burst: 1, priority: 2 },
 		];
+		const schedule = priority(processes, false);
 
 		expect(
-			processes
-				.map(({ id }) => ({ id }))
-				.toSorted(readyOrder(processes))
+			schedule.results
+				.toSorted(readyOrder(processes)(0, schedule))
 				.map(({ id }) => id),
 		).toEqual(["D", "B", "A", "C"]);
 	});

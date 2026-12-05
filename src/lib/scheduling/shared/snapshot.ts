@@ -1,5 +1,5 @@
 // The state of every process at a given time in a computed schedule.
-import type { ProcessResult, Schedule } from "./types.ts";
+import type { ReadyComparatorFactory, Schedule } from "./types.ts";
 
 export type ProcessStatus = "pending" | "ready" | "running" | "done";
 
@@ -13,10 +13,7 @@ export interface Snapshot {
 export function snapshotAt(
 	schedule: Schedule,
 	time: number,
-	compareReady: (a: ProcessResult, b: ProcessResult, time: number) => number = (
-		a,
-		b,
-	) => a.arrival - b.arrival,
+	compareReady: ReadyComparatorFactory = () => (a, b) => a.arrival - b.arrival,
 ): Snapshot {
 	const { segments, results } = schedule;
 	const current = segments.find(
@@ -36,7 +33,7 @@ export function snapshotAt(
 
 	const ready = results
 		.filter(({ id }) => statuses.get(id) === "ready")
-		.toSorted((a, b) => compareReady(a, b, time))
+		.toSorted(compareReady(time, schedule))
 		.map(({ id }) => id);
 
 	return { time, running, ready, statuses };
