@@ -2,6 +2,7 @@
 import type {
 	Process,
 	ProcessResult,
+	ReadyComparatorFactory,
 	Schedule,
 	Segment,
 } from "../shared/types.ts";
@@ -149,7 +150,7 @@ export function roundRobin(
 export function readyOrder(
 	processes: readonly Process[],
 	quantum: number,
-): (a: { id: string }, b: { id: string }, time: number) => number {
+): ReadyComparatorFactory {
 	const { joinLog } = simulate(processes, quantum);
 
 	const lastJoinAt = (id: string, time: number): JoinEvent | undefined => {
@@ -161,7 +162,7 @@ export function readyOrder(
 		return undefined;
 	};
 
-	return (a, b, time) => {
+	return (time) => (a, b) => {
 		const left = lastJoinAt(a.id, time);
 		const right = lastJoinAt(b.id, time);
 		if (!left || !right) return 0;

@@ -154,18 +154,34 @@ describe("roundRobin", () => {
 
 	describe("readyOrder", () => {
 		it("orders ready ids by when they last joined the queue", () => {
-			const order = readyOrder(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM);
-			const candidates = ["P1", "P2", "P4", "P5"].map((id) => ({ id }));
+			const schedule = roundRobin(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM);
+			const order = readyOrder(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM)(
+				4,
+				schedule,
+			);
+			const candidates = schedule.results.filter(({ id }) =>
+				["P1", "P2", "P4", "P5"].includes(id),
+			);
 
-			expect(
-				candidates.toSorted((a, b) => order(a, b, 4)).map(({ id }) => id),
-			).toEqual(["P1", "P4", "P5", "P2"]);
+			expect(candidates.toSorted(order).map(({ id }) => id)).toEqual([
+				"P1",
+				"P4",
+				"P5",
+				"P2",
+			]);
 		});
 
 		it("breaks a tie between a new arrival and a just-interrupted process in the arrival's favor", () => {
-			const order = readyOrder(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM);
+			const schedule = roundRobin(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM);
+			const order = readyOrder(SAMPLE_WORKLOAD, ROUND_ROBIN_QUANTUM)(
+				4,
+				schedule,
+			);
+			const p5 = schedule.results.find(({ id }) => id === "P5");
+			const p2 = schedule.results.find(({ id }) => id === "P2");
+			if (!p5 || !p2) throw new Error("Missing sample process results");
 
-			expect(order({ id: "P5" }, { id: "P2" }, 4)).toBeLessThan(0);
+			expect(order(p5, p2)).toBeLessThan(0);
 		});
 	});
 });

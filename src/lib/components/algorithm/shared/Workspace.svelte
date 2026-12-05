@@ -7,7 +7,7 @@ import { narrate } from "#lib/scheduling/shared/narrate.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
 import type {
 	Process,
-	ProcessResult,
+	ReadyComparatorFactory,
 	Schedule,
 } from "#lib/scheduling/shared/types.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
@@ -20,7 +20,7 @@ interface Props {
 	processes: Process[];
 	schedule: () => Schedule;
 	hint: string;
-	compareReady?: (a: ProcessResult, b: ProcessResult, time: number) => number;
+	compareReady?: ReadyComparatorFactory;
 	showPriority?: boolean;
 	control?: Snippet;
 	onProcessesChange: (next: Process[]) => void;

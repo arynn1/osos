@@ -27,6 +27,11 @@ export interface Schedule {
 	results: readonly ProcessResult[];
 }
 
+export type ReadyComparatorFactory = (
+	time: number,
+	schedule: Schedule,
+) => (a: ProcessResult, b: ProcessResult) => number;
+
 export interface ScheduleSummary {
 	averageWaiting: number;
 	averageTurnaround: number;
