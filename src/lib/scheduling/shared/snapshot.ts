@@ -11,13 +11,14 @@ export interface Snapshot {
 }
 
 export function snapshotAt(
-	{ segments, results }: Schedule,
+	schedule: Schedule,
 	time: number,
 	compareReady: (a: ProcessResult, b: ProcessResult, time: number) => number = (
 		a,
 		b,
 	) => a.arrival - b.arrival,
 ): Snapshot {
+	const { segments, results } = schedule;
 	const current = segments.find(
 		(segment) =>
 			segment.kind === "run" && segment.start <= time && time < segment.end,
