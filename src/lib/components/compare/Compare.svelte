@@ -182,66 +182,6 @@ const shownMetric = (value: number | undefined): string =>
 			</p>
 		</fieldset>
 
-		{#if rows.length === 0}
-			<p class="empty">Pick at least one algorithm above to compare.</p>
-		{:else}
-			<div class="scroller">
-				<table class="table results">
-					<caption class="visually-hidden">
-						Algorithm comparison
-					</caption>
-					<thead>
-						<tr>
-							<th scope="col">Algorithm</th>
-							<th scope="col" class="numeric">Avg turnaround</th>
-							<th scope="col" class="numeric">Avg waiting</th>
-							<th scope="col" class="numeric">Avg response</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each rows as row (row.slug)}
-							<tr>
-								<th scope="row">{row.shortName}</th>
-								{#if row.summary}
-									<td class="numeric">
-										{shownMetric(row.summary.averageTurnaround)}
-									</td>
-									<td class="numeric strong">
-										{shownMetric(row.summary.averageWaiting)}
-									</td>
-									<td class="numeric">
-										{shownMetric(row.summary.averageResponse)}
-									</td>
-								{:else}
-									<td class="error" colspan="3">
-										<span role="alert">{row.error}</span>
-									</td>
-								{/if}
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-
-			<div class="timelines">
-				<PlaybackControls {playback} />
-				{#each rows as row (row.slug)}
-					<div class="timeline-row">
-						<span class="timeline-label">{row.shortName}</span>
-						{#if row.schedule}
-							<TimelineChart
-								schedule={row.schedule}
-								time={playback.time}
-								isLive={playback.isPlaying}
-							/>
-						{:else}
-							<span class="error" role="alert">{row.error}</span>
-						{/if}
-					</div>
-				{/each}
-			</div>
-		{/if}
-
 		<div class="workload">
 			<button
 				type="button"
@@ -344,6 +284,66 @@ const shownMetric = (value: number | undefined): string =>
 				</div>
 			{/if}
 		</div>
+
+		{#if rows.length === 0}
+			<p class="empty">Pick at least one algorithm above to compare.</p>
+		{:else}
+			<div class="scroller">
+				<table class="table results">
+					<caption class="visually-hidden">
+						Algorithm comparison
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Algorithm</th>
+							<th scope="col" class="numeric">Avg turnaround</th>
+							<th scope="col" class="numeric">Avg waiting</th>
+							<th scope="col" class="numeric">Avg response</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each rows as row (row.slug)}
+							<tr>
+								<th scope="row">{row.shortName}</th>
+								{#if row.summary}
+									<td class="numeric">
+										{shownMetric(row.summary.averageTurnaround)}
+									</td>
+									<td class="numeric strong">
+										{shownMetric(row.summary.averageWaiting)}
+									</td>
+									<td class="numeric">
+										{shownMetric(row.summary.averageResponse)}
+									</td>
+								{:else}
+									<td class="error" colspan="3">
+										<span role="alert">{row.error}</span>
+									</td>
+								{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+
+			<div class="timelines">
+				<PlaybackControls {playback} />
+				{#each rows as row (row.slug)}
+					<div class="timeline-row">
+						<span class="timeline-label">{row.shortName}</span>
+						{#if row.schedule}
+							<TimelineChart
+								schedule={row.schedule}
+								time={playback.time}
+								isLive={playback.isPlaying}
+							/>
+						{:else}
+							<span class="error" role="alert">{row.error}</span>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		{/if}
 	</Frame>
 </section>
 
@@ -600,10 +600,6 @@ tbody tr {
 	color: var(--color-danger);
 }
 
-.workload {
-	border-top: var(--hairline);
-}
-
 .workload-toggle {
 	display: flex;
 	align-items: center;
@@ -611,6 +607,7 @@ tbody tr {
 	gap: var(--space-3);
 	min-height: var(--control-height);
 	padding-inline: var(--gutter);
+	border-bottom: var(--hairline);
 	font-size: var(--text-sm);
 	font-weight: var(--weight-medium);
 	color: var(--color-text-muted);
