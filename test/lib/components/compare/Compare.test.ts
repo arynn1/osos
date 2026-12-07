@@ -11,7 +11,24 @@ const resultsRow = (shortName: string): HTMLElement => {
 	return row;
 };
 
+const openWorkload = () =>
+	fireEvent.click(screen.getByRole("button", { name: /^Customize processes/ }));
+
 describe("Compare", () => {
+	it("keeps the process editor collapsed until opened", async () => {
+		render(Compare);
+
+		expect(
+			screen.queryByRole("spinbutton", { name: /^Burst time for/ }),
+		).not.toBeInTheDocument();
+
+		await openWorkload();
+
+		expect(
+			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
+		).toHaveLength(5);
+	});
+
 	it("shows all five algorithms with the sample workload's averages", () => {
 		render(Compare);
 
@@ -58,6 +75,7 @@ describe("Compare", () => {
 
 	it("recomputes every algorithm when a process is edited", async () => {
 		render(Compare);
+		await openWorkload();
 
 		await fireEvent.keyDown(
 			screen.getByRole("spinbutton", { name: "Burst time for P1" }),
@@ -71,6 +89,7 @@ describe("Compare", () => {
 
 	it("adds and removes processes, capped at 8", async () => {
 		render(Compare);
+		await openWorkload();
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
@@ -89,5 +108,19 @@ describe("Compare", () => {
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
 		).toHaveLength(7);
+	});
+
+	it("reports how many algorithms are currently selected", async () => {
+		render(Compare);
+
+		expect(
+			screen.getByText("Comparing 5 of 5 algorithms."),
+		).toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
+
+		expect(
+			screen.getByText("Comparing 4 of 5 algorithms."),
+		).toBeInTheDocument();
 	});
 });

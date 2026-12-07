@@ -1,4 +1,5 @@
 <script lang="ts">
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
@@ -33,6 +34,7 @@ let processes = $state<Process[]>(
 let quantum = $state(ROUND_ROBIN_QUANTUM);
 let priorityPreemptive = $state(false);
 let selected = $state(new Set(ALGORITHMS.map((algorithm) => algorithm.slug)));
+let showWorkload = $state(false);
 
 const formatQuantum = (value: number): string =>
 	value === 0 ? "∞" : String(value);
@@ -108,183 +110,81 @@ const shownMetric = (value: number | undefined): string =>
 
 		<fieldset class="picker">
 			<legend class="visually-hidden">Algorithms to compare</legend>
-			<ul class="chips">
-				{#each ALGORITHMS as algorithm (algorithm.slug)}
-					{@const isSelected = selected.has(algorithm.slug)}
-					<li>
-						<button
-							type="button"
-							class="chip"
-							aria-pressed={isSelected}
-							onclick={() => toggleSelected(algorithm.slug)}
-						>
-							{algorithm.shortName}
-							{#if isSelected}
-								<X size={12} aria-hidden="true" />
-							{/if}
-						</button>
-					</li>
-				{/each}
-			</ul>
-			<div class="picker-actions">
-				<button
-					type="button"
-					class="link"
-					onclick={selectAll}
-					disabled={selected.size === ALGORITHMS.length}
-				>
-					Select all
-				</button>
-				<button
-					type="button"
-					class="link"
-					onclick={clearSelected}
-					disabled={selected.size === 0}
-				>
-					Clear
-				</button>
-			</div>
-		</fieldset>
-
-		<div
-			class="controls"
-			class:empty={!selected.has("round-robin") && !selected.has("priority")}
-		>
-			{#if selected.has("round-robin")}
-				<span class="control">
-					<span class="eyebrow tone-muted">RR quantum</span>
-					<Scrubber
-						value={quantum}
-						min={0}
-						max={20}
-						format={formatQuantum}
-						label="Round robin time quantum"
-						onChange={(value) => (quantum = value)}
-					/>
-				</span>
-			{/if}
-			{#if selected.has("priority")}
-				<span class="control">
-					<span class="eyebrow tone-muted">Priority preemptive</span>
-					<Switch
-						checked={priorityPreemptive}
-						label="Priority preemptive scheduling"
-						onChange={(value) => (priorityPreemptive = value)}
-					/>
-				</span>
-			{/if}
-		</div>
-
-		<div class="scroller">
-			<table class="table">
-				<caption class="visually-hidden">
-					Processes
-				</caption>
-				<colgroup>
-					<col class="col-process">
-					<col class="col-input">
-					<col class="col-input">
-					<col class="col-input">
-					<col class="col-action">
-				</colgroup>
-				<thead>
-					<tr>
-						<th scope="col">Process</th>
-						<th scope="col" class="input">Arrival</th>
-						<th scope="col" class="input">Burst</th>
-						<th scope="col" class="input">Priority</th>
-						<th scope="col"><span class="visually-hidden">Remove</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each processes as process, index (process.id)}
-						<tr style:--swatch={processColor(process.id)}>
-							<th scope="row">
-								<span class="process">
-									<span class="dot" aria-hidden="true"></span>
-									{process.id}
-								</span>
-							</th>
-							<td class="input">
-								<Scrubber
-									value={process.arrival}
-									min={0}
-									max={MAX_ARRIVAL}
-									label="Arrival time for {process.id}"
-									onChange={(value) => update(index, "arrival", value)}
-								/>
-							</td>
-							<td class="input">
-								<Scrubber
-									value={process.burst}
-									min={1}
-									max={MAX_BURST}
-									label="Burst time for {process.id}"
-									onChange={(value) => update(index, "burst", value)}
-								/>
-							</td>
-							<td class="input">
-								<Scrubber
-									value={process.priority ?? 1}
-									min={1}
-									max={MAX_PRIORITY}
-									label="Priority for {process.id}"
-									onChange={(value) => update(index, "priority", value)}
-								/>
-							</td>
-							<td class="actions">
-								<button
-									type="button"
-									class="remove"
-									aria-label="Remove {process.id}"
-									disabled={processes.length === 1}
-									onclick={() => remove(index)}
-								>
-									<X size={14} aria-hidden="true" />
-								</button>
-							</td>
-						</tr>
+			<div class="picker-row">
+				<ul class="chips">
+					{#each ALGORITHMS as algorithm (algorithm.slug)}
+						{@const isSelected = selected.has(algorithm.slug)}
+						<li>
+							<button
+								type="button"
+								class="chip"
+								aria-pressed={isSelected}
+								onclick={() => toggleSelected(algorithm.slug)}
+							>
+								{algorithm.shortName}
+								{#if isSelected}
+									<X size={12} aria-hidden="true" />
+								{/if}
+							</button>
+						</li>
 					{/each}
-				</tbody>
-			</table>
-		</div>
+				</ul>
+				<div class="picker-actions">
+					<button
+						type="button"
+						class="link"
+						onclick={selectAll}
+						disabled={selected.size === ALGORITHMS.length}
+					>
+						Select all
+					</button>
+					<button
+						type="button"
+						class="link"
+						onclick={clearSelected}
+						disabled={selected.size === 0}
+					>
+						Clear
+					</button>
+				</div>
+			</div>
 
-		<div class="footer">
-			<button
-				type="button"
-				class="add"
-				onclick={add}
-				disabled={processes.length >= MAX_PROCESSES}
-			>
-				<Plus size={14} aria-hidden="true" />
-				Add process
-			</button>
-			<span class="eyebrow tone-muted"
-				>{processes.length} of {MAX_PROCESSES}</span
-			>
-		</div>
+			{#if selected.has("round-robin") || selected.has("priority")}
+				<div class="picker-row options">
+					{#if selected.has("round-robin")}
+						<span class="control">
+							<span class="eyebrow tone-muted">RR quantum</span>
+							<Scrubber
+								value={quantum}
+								min={0}
+								max={20}
+								format={formatQuantum}
+								label="Round robin time quantum"
+								onChange={(value) => (quantum = value)}
+							/>
+						</span>
+					{/if}
+					{#if selected.has("priority")}
+						<span class="control">
+							<span class="eyebrow tone-muted">Priority preemptive</span>
+							<Switch
+								checked={priorityPreemptive}
+								label="Priority preemptive scheduling"
+								onChange={(value) => (priorityPreemptive = value)}
+							/>
+						</span>
+					{/if}
+				</div>
+			{/if}
+
+			<p class="picker-hint">
+				Comparing {selected.size} of {ALGORITHMS.length} algorithms.
+			</p>
+		</fieldset>
 
 		{#if rows.length === 0}
 			<p class="empty">Pick at least one algorithm above to compare.</p>
 		{:else}
-			<div class="timelines">
-				<PlaybackControls {playback} />
-				{#each rows as row (row.slug)}
-					<div class="timeline-row">
-						<span class="timeline-label">{row.shortName}</span>
-						{#if row.schedule}
-							<TimelineChart
-								schedule={row.schedule}
-								time={playback.time}
-								isLive={playback.isPlaying}
-							/>
-						{:else}
-							<span class="error" role="alert">{row.error}</span>
-						{/if}
-					</div>
-				{/each}
-			</div>
-
 			<div class="scroller">
 				<table class="table results">
 					<caption class="visually-hidden">
@@ -322,7 +222,128 @@ const shownMetric = (value: number | undefined): string =>
 					</tbody>
 				</table>
 			</div>
+
+			<div class="timelines">
+				<PlaybackControls {playback} />
+				{#each rows as row (row.slug)}
+					<div class="timeline-row">
+						<span class="timeline-label">{row.shortName}</span>
+						{#if row.schedule}
+							<TimelineChart
+								schedule={row.schedule}
+								time={playback.time}
+								isLive={playback.isPlaying}
+							/>
+						{:else}
+							<span class="error" role="alert">{row.error}</span>
+						{/if}
+					</div>
+				{/each}
+			</div>
 		{/if}
+
+		<div class="workload">
+			<button
+				type="button"
+				class="workload-toggle"
+				aria-expanded={showWorkload}
+				onclick={() => (showWorkload = !showWorkload)}
+			>
+				<ChevronDown size={14} aria-hidden="true" class="chevron" />
+				Customize processes
+				<span class="eyebrow tone-muted"
+					>{processes.length} of {MAX_PROCESSES}</span
+				>
+			</button>
+
+			{#if showWorkload}
+				<div class="scroller">
+					<table class="table">
+						<caption class="visually-hidden">
+							Processes
+						</caption>
+						<colgroup>
+							<col class="col-process">
+							<col class="col-input">
+							<col class="col-input">
+							<col class="col-input">
+							<col class="col-action">
+						</colgroup>
+						<thead>
+							<tr>
+								<th scope="col">Process</th>
+								<th scope="col" class="input">Arrival</th>
+								<th scope="col" class="input">Burst</th>
+								<th scope="col" class="input">Priority</th>
+								<th scope="col"><span class="visually-hidden">Remove</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each processes as process, index (process.id)}
+								<tr style:--swatch={processColor(process.id)}>
+									<th scope="row">
+										<span class="process">
+											<span class="dot" aria-hidden="true"></span>
+											{process.id}
+										</span>
+									</th>
+									<td class="input">
+										<Scrubber
+											value={process.arrival}
+											min={0}
+											max={MAX_ARRIVAL}
+											label="Arrival time for {process.id}"
+											onChange={(value) => update(index, "arrival", value)}
+										/>
+									</td>
+									<td class="input">
+										<Scrubber
+											value={process.burst}
+											min={1}
+											max={MAX_BURST}
+											label="Burst time for {process.id}"
+											onChange={(value) => update(index, "burst", value)}
+										/>
+									</td>
+									<td class="input">
+										<Scrubber
+											value={process.priority ?? 1}
+											min={1}
+											max={MAX_PRIORITY}
+											label="Priority for {process.id}"
+											onChange={(value) => update(index, "priority", value)}
+										/>
+									</td>
+									<td class="actions">
+										<button
+											type="button"
+											class="remove"
+											aria-label="Remove {process.id}"
+											disabled={processes.length === 1}
+											onclick={() => remove(index)}
+										>
+											<X size={14} aria-hidden="true" />
+										</button>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+
+				<div class="footer">
+					<button
+						type="button"
+						class="add"
+						onclick={add}
+						disabled={processes.length >= MAX_PROCESSES}
+					>
+						<Plus size={14} aria-hidden="true" />
+						Add process
+					</button>
+				</div>
+			{/if}
+		</div>
 	</Frame>
 </section>
 
@@ -344,16 +365,33 @@ const shownMetric = (value: number | undefined): string =>
 }
 
 .picker {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
+	display: grid;
 	gap: var(--space-4);
 	margin: 0;
 	padding: var(--space-5) var(--gutter);
 	border: 0;
 	border-bottom: var(--hairline);
 	min-inline-size: 0;
+}
+
+.picker-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+}
+
+.picker-row.options {
+	justify-content: flex-start;
+	gap: var(--space-6);
+	padding-top: var(--space-4);
+	border-top: var(--hairline);
+}
+
+.picker-hint {
+	font-size: var(--text-sm);
+	color: var(--color-text-faint);
 }
 
 .chips {
@@ -455,18 +493,6 @@ const shownMetric = (value: number | undefined): string =>
 	max-width: 32rem;
 	font-size: var(--text-lg);
 	color: var(--color-text-muted);
-}
-
-.controls {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-6);
-	padding: var(--space-5) var(--gutter);
-	border-bottom: var(--hairline);
-}
-
-.controls.empty {
-	display: none;
 }
 
 .control {
@@ -574,10 +600,42 @@ tbody tr {
 	color: var(--color-danger);
 }
 
+.workload {
+	border-top: var(--hairline);
+}
+
+.workload-toggle {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	gap: var(--space-3);
+	min-height: var(--control-height);
+	padding-inline: var(--gutter);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text-muted);
+	text-align: start;
+	transition: color var(--duration-fast) var(--ease-out);
+}
+
+.workload-toggle :global(.chevron) {
+	flex-shrink: 0;
+	transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.workload-toggle[aria-expanded="true"] :global(.chevron) {
+	transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+	.workload-toggle:hover {
+		color: var(--color-text);
+	}
+}
+
 .footer {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: var(--space-4);
 	padding: var(--space-3) var(--gutter);
 	border-top: var(--hairline);
