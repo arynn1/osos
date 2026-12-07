@@ -93,7 +93,7 @@ const burst = $derived(
 		<h3 class="eyebrow tone-muted lane-title">Ready queue</h3>
 		<ol class="chips queue">
 			{#each snapshot.ready as id, position (id)}
-				<li class="slot" animate:flip={{ duration }}>
+				<li class="slot">
 					<span
 						class="chip"
 						style:--swatch={processColor(id)}
