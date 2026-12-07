@@ -33,7 +33,7 @@ let processes = $state<Process[]>(
 );
 let quantum = $state(ROUND_ROBIN_QUANTUM);
 let priorityPreemptive = $state(false);
-let selected = $state(new Set(ALGORITHMS.map((algorithm) => algorithm.slug)));
+let selected = $state(new Set<string>());
 let showWorkload = $state(false);
 
 const formatQuantum = (value: number): string =>

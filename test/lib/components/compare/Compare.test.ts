@@ -14,6 +14,9 @@ const resultsRow = (shortName: string): HTMLElement => {
 const openWorkload = () =>
 	fireEvent.click(screen.getByRole("button", { name: /^Customize processes/ }));
 
+const selectAll = () =>
+	fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+
 describe("Compare", () => {
 	it("keeps the process editor collapsed until opened", async () => {
 		render(Compare);
@@ -29,8 +32,25 @@ describe("Compare", () => {
 		).toHaveLength(5);
 	});
 
-	it("shows all five algorithms with the sample workload's averages", () => {
+	it("shows nothing selected and an empty state by default", () => {
 		render(Compare);
+
+		for (const chip of screen.getAllByRole("button", {
+			name: /^(FCFS|SJF|SRTF|Priority|RR)$/,
+		})) {
+			expect(chip).toHaveAttribute("aria-pressed", "false");
+		}
+		expect(
+			screen.getByText("Pick at least one algorithm above to compare."),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("table", { name: "Algorithm comparison" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("shows all five algorithms' averages once they're all selected", async () => {
+		render(Compare);
+		await selectAll();
 
 		expect(
 			within(resultsRow("FCFS")).getAllByRole("cell")[0],
@@ -42,6 +62,7 @@ describe("Compare", () => {
 
 	it("recomputes round robin when the quantum changes", async () => {
 		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
 
 		expect(within(resultsRow("RR")).getAllByRole("cell")[0]).toHaveTextContent(
 			"8.60",
@@ -59,6 +80,7 @@ describe("Compare", () => {
 
 	it("recomputes priority when the preemptive switch is toggled", async () => {
 		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "Priority" }));
 
 		expect(
 			within(resultsRow("Priority")).getAllByRole("cell")[0],
@@ -75,6 +97,7 @@ describe("Compare", () => {
 
 	it("recomputes every algorithm when a process is edited", async () => {
 		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
 		await openWorkload();
 
 		await fireEvent.keyDown(
@@ -114,13 +137,19 @@ describe("Compare", () => {
 		render(Compare);
 
 		expect(
-			screen.getByText("Comparing 5 of 5 algorithms."),
+			screen.getByText("Comparing 0 of 5 algorithms."),
 		).toBeInTheDocument();
 
 		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
 
 		expect(
-			screen.getByText("Comparing 4 of 5 algorithms."),
+			screen.getByText("Comparing 1 of 5 algorithms."),
+		).toBeInTheDocument();
+
+		await selectAll();
+
+		expect(
+			screen.getByText("Comparing 5 of 5 algorithms."),
 		).toBeInTheDocument();
 	});
 });
