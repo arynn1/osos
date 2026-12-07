@@ -18,7 +18,7 @@
 | &nbsp; | Algorithm | In one line |
 | :---: | :--- | :--- |
 | `01` | **First Come, First Served** | First in line. First served. |
-| `02` | **Shortest Job First** | Small jobs. Big wins. <sub>`soon`</sub> |
+| `02` | **Shortest Job First** | Small jobs. Big wins. |
 | `03` | **Shortest Remaining Time First** | Always the shortest. Even mid-run. |
 | `04` | **Priority Scheduling** | Importance, respected. |
 | `05` | **Round Robin** | Everyone gets a turn. |
