@@ -23,6 +23,7 @@ export interface CompareOptions {
 export function compareAlgorithms(
 	processes: readonly Process[],
 	{ quantum, priorityPreemptive }: CompareOptions,
+	include?: ReadonlySet<string>,
 ): ComparisonRow[] {
 	const runners: ReadonlyArray<
 		readonly [slug: string, shortName: string, run: () => Schedule]
@@ -33,8 +34,11 @@ export function compareAlgorithms(
 		["priority", "Priority", () => priority(processes, priorityPreemptive)],
 		["round-robin", "RR", () => roundRobin(processes, quantum)],
 	];
+	const selected = include
+		? runners.filter(([slug]) => include.has(slug))
+		: runners;
 
-	return runners.map(([slug, shortName, run]) => {
+	return selected.map(([slug, shortName, run]) => {
 		try {
 			const schedule = run();
 			return {

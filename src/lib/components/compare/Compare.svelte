@@ -3,6 +3,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
+	ALGORITHMS,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
@@ -31,12 +32,28 @@ let processes = $state<Process[]>(
 );
 let quantum = $state(ROUND_ROBIN_QUANTUM);
 let priorityPreemptive = $state(false);
+let selected = $state(new Set(ALGORITHMS.map((algorithm) => algorithm.slug)));
 
 const formatQuantum = (value: number): string =>
 	value === 0 ? "∞" : String(value);
 
+function toggleSelected(slug: string): void {
+	const next = new Set(selected);
+	if (next.has(slug)) next.delete(slug);
+	else next.add(slug);
+	selected = next;
+}
+
+function selectAll(): void {
+	selected = new Set(ALGORITHMS.map((algorithm) => algorithm.slug));
+}
+
+function clearSelected(): void {
+	selected = new Set();
+}
+
 const rows = $derived(
-	compareAlgorithms(processes, { quantum, priorityPreemptive }),
+	compareAlgorithms(processes, { quantum, priorityPreemptive }, selected),
 );
 
 const playback = new Playback();
@@ -84,30 +101,78 @@ const shownMetric = (value: number | undefined): string =>
 			<p class="eyebrow tone-accent">04 / Compare</p>
 			<h2 id="compare-title" class="title">One workload, five answers.</h2>
 			<p class="lead">
-				Edit the processes once and see every algorithm's averages side by side.
+				Pick the algorithms to compare, edit the processes once, and see their
+				averages side by side.
 			</p>
 		</div>
 
-		<div class="controls">
-			<span class="control">
-				<span class="eyebrow tone-muted">RR quantum</span>
-				<Scrubber
-					value={quantum}
-					min={0}
-					max={20}
-					format={formatQuantum}
-					label="Round robin time quantum"
-					onChange={(value) => (quantum = value)}
-				/>
-			</span>
-			<span class="control">
-				<span class="eyebrow tone-muted">Priority preemptive</span>
-				<Switch
-					checked={priorityPreemptive}
-					label="Priority preemptive scheduling"
-					onChange={(value) => (priorityPreemptive = value)}
-				/>
-			</span>
+		<fieldset class="picker">
+			<legend class="visually-hidden">Algorithms to compare</legend>
+			<ul class="chips">
+				{#each ALGORITHMS as algorithm (algorithm.slug)}
+					{@const isSelected = selected.has(algorithm.slug)}
+					<li>
+						<button
+							type="button"
+							class="chip"
+							aria-pressed={isSelected}
+							onclick={() => toggleSelected(algorithm.slug)}
+						>
+							{algorithm.shortName}
+							{#if isSelected}
+								<X size={12} aria-hidden="true" />
+							{/if}
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<div class="picker-actions">
+				<button
+					type="button"
+					class="link"
+					onclick={selectAll}
+					disabled={selected.size === ALGORITHMS.length}
+				>
+					Select all
+				</button>
+				<button
+					type="button"
+					class="link"
+					onclick={clearSelected}
+					disabled={selected.size === 0}
+				>
+					Clear
+				</button>
+			</div>
+		</fieldset>
+
+		<div
+			class="controls"
+			class:empty={!selected.has("round-robin") && !selected.has("priority")}
+		>
+			{#if selected.has("round-robin")}
+				<span class="control">
+					<span class="eyebrow tone-muted">RR quantum</span>
+					<Scrubber
+						value={quantum}
+						min={0}
+						max={20}
+						format={formatQuantum}
+						label="Round robin time quantum"
+						onChange={(value) => (quantum = value)}
+					/>
+				</span>
+			{/if}
+			{#if selected.has("priority")}
+				<span class="control">
+					<span class="eyebrow tone-muted">Priority preemptive</span>
+					<Switch
+						checked={priorityPreemptive}
+						label="Priority preemptive scheduling"
+						onChange={(value) => (priorityPreemptive = value)}
+					/>
+				</span>
+			{/if}
 		</div>
 
 		<div class="scroller">
@@ -199,61 +264,65 @@ const shownMetric = (value: number | undefined): string =>
 			>
 		</div>
 
-		<div class="timelines">
-			<PlaybackControls {playback} />
-			{#each rows as row (row.slug)}
-				<div class="timeline-row">
-					<span class="timeline-label">{row.shortName}</span>
-					{#if row.schedule}
-						<TimelineChart
-							schedule={row.schedule}
-							time={playback.time}
-							isLive={playback.isPlaying}
-						/>
-					{:else}
-						<span class="error" role="alert">{row.error}</span>
-					{/if}
-				</div>
-			{/each}
-		</div>
+		{#if rows.length === 0}
+			<p class="empty">Pick at least one algorithm above to compare.</p>
+		{:else}
+			<div class="timelines">
+				<PlaybackControls {playback} />
+				{#each rows as row (row.slug)}
+					<div class="timeline-row">
+						<span class="timeline-label">{row.shortName}</span>
+						{#if row.schedule}
+							<TimelineChart
+								schedule={row.schedule}
+								time={playback.time}
+								isLive={playback.isPlaying}
+							/>
+						{:else}
+							<span class="error" role="alert">{row.error}</span>
+						{/if}
+					</div>
+				{/each}
+			</div>
 
-		<div class="scroller">
-			<table class="table results">
-				<caption class="visually-hidden">
-					Algorithm comparison
-				</caption>
-				<thead>
-					<tr>
-						<th scope="col">Algorithm</th>
-						<th scope="col" class="numeric">Avg turnaround</th>
-						<th scope="col" class="numeric">Avg waiting</th>
-						<th scope="col" class="numeric">Avg response</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each rows as row (row.slug)}
+			<div class="scroller">
+				<table class="table results">
+					<caption class="visually-hidden">
+						Algorithm comparison
+					</caption>
+					<thead>
 						<tr>
-							<th scope="row">{row.shortName}</th>
-							{#if row.summary}
-								<td class="numeric">
-									{shownMetric(row.summary.averageTurnaround)}
-								</td>
-								<td class="numeric strong">
-									{shownMetric(row.summary.averageWaiting)}
-								</td>
-								<td class="numeric">
-									{shownMetric(row.summary.averageResponse)}
-								</td>
-							{:else}
-								<td class="error" colspan="3">
-									<span role="alert">{row.error}</span>
-								</td>
-							{/if}
+							<th scope="col">Algorithm</th>
+							<th scope="col" class="numeric">Avg turnaround</th>
+							<th scope="col" class="numeric">Avg waiting</th>
+							<th scope="col" class="numeric">Avg response</th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						{#each rows as row (row.slug)}
+							<tr>
+								<th scope="row">{row.shortName}</th>
+								{#if row.summary}
+									<td class="numeric">
+										{shownMetric(row.summary.averageTurnaround)}
+									</td>
+									<td class="numeric strong">
+										{shownMetric(row.summary.averageWaiting)}
+									</td>
+									<td class="numeric">
+										{shownMetric(row.summary.averageResponse)}
+									</td>
+								{:else}
+									<td class="error" colspan="3">
+										<span role="alert">{row.error}</span>
+									</td>
+								{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
 	</Frame>
 </section>
 
@@ -272,6 +341,88 @@ const shownMetric = (value: number | undefined): string =>
 	gap: var(--space-4);
 	padding: var(--space-16) var(--gutter) var(--space-12);
 	border-bottom: var(--hairline);
+}
+
+.picker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	margin: 0;
+	padding: var(--space-5) var(--gutter);
+	border: 0;
+	border-bottom: var(--hairline);
+	min-inline-size: 0;
+}
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: var(--control-height-sm);
+	padding-inline: var(--space-3);
+	border: 1px solid var(--color-line-strong);
+	border-radius: var(--radius);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text-muted);
+	transition:
+		border-color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
+}
+
+.chip[aria-pressed="true"] {
+	border-color: var(--color-accent);
+	color: var(--color-on-accent);
+	background: var(--color-accent);
+}
+
+@media (hover: hover) {
+	.chip:not([aria-pressed="true"]):hover {
+		border-color: var(--color-accent);
+		color: var(--color-text);
+		background: var(--color-accent-wash);
+	}
+}
+
+.picker-actions {
+	display: flex;
+	gap: var(--space-4);
+}
+
+.link {
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text-muted);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link:disabled {
+	opacity: 0.4;
+	text-decoration: none;
+}
+
+@media (hover: hover) {
+	.link:not(:disabled):hover {
+		color: var(--color-text);
+	}
+}
+
+.empty {
+	padding: var(--space-10) var(--gutter);
+	text-align: center;
+	color: var(--color-text-faint);
 }
 
 .timelines {
@@ -312,6 +463,10 @@ const shownMetric = (value: number | undefined): string =>
 	gap: var(--space-6);
 	padding: var(--space-5) var(--gutter);
 	border-bottom: var(--hairline);
+}
+
+.controls.empty {
+	display: none;
 }
 
 .control {
