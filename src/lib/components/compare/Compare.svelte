@@ -1,13 +1,17 @@
 <script lang="ts">
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
+import { untrack } from "svelte";
 import {
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
+import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
+import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
+import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
@@ -34,6 +38,19 @@ const formatQuantum = (value: number): string =>
 const rows = $derived(
 	compareAlgorithms(processes, { quantum, priorityPreemptive }),
 );
+
+const playback = new Playback();
+
+const makespan = $derived(
+	Math.max(0, ...rows.map((row) => row.schedule?.segments.at(-1)?.end ?? 0)),
+);
+
+$effect(() => {
+	const end = makespan;
+	untrack(() => playback.load(end));
+});
+
+$effect(() => () => playback.destroy());
 
 type Field = "arrival" | "burst" | "priority";
 
@@ -182,6 +199,24 @@ const shownMetric = (value: number | undefined): string =>
 			>
 		</div>
 
+		<div class="timelines">
+			<PlaybackControls {playback} />
+			{#each rows as row (row.slug)}
+				<div class="timeline-row">
+					<span class="timeline-label">{row.shortName}</span>
+					{#if row.schedule}
+						<TimelineChart
+							schedule={row.schedule}
+							time={playback.time}
+							isLive={playback.isPlaying}
+						/>
+					{:else}
+						<span class="error" role="alert">{row.error}</span>
+					{/if}
+				</div>
+			{/each}
+		</div>
+
 		<div class="scroller">
 			<table class="table results">
 				<caption class="visually-hidden">
@@ -237,6 +272,27 @@ const shownMetric = (value: number | undefined): string =>
 	gap: var(--space-4);
 	padding: var(--space-16) var(--gutter) var(--space-12);
 	border-bottom: var(--hairline);
+}
+
+.timelines {
+	display: grid;
+	gap: var(--space-5);
+	padding: var(--space-5) var(--gutter) var(--space-6);
+	border-bottom: var(--hairline);
+}
+
+.timeline-row {
+	display: grid;
+	grid-template-columns: 5rem minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-4);
+}
+
+.timeline-label {
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text);
 }
 
 .title {

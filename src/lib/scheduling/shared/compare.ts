@@ -10,6 +10,7 @@ import type { Process, Schedule, ScheduleSummary } from "./types.ts";
 export interface ComparisonRow {
 	slug: string;
 	shortName: string;
+	schedule: Schedule | null;
 	summary: ScheduleSummary | null;
 	error: string | null;
 }
@@ -35,10 +36,23 @@ export function compareAlgorithms(
 
 	return runners.map(([slug, shortName, run]) => {
 		try {
-			return { slug, shortName, summary: summarize(run()), error: null };
+			const schedule = run();
+			return {
+				slug,
+				shortName,
+				schedule,
+				summary: summarize(schedule),
+				error: null,
+			};
 		} catch (failure) {
 			if (failure instanceof RangeError) {
-				return { slug, shortName, summary: null, error: failure.message };
+				return {
+					slug,
+					shortName,
+					schedule: null,
+					summary: null,
+					error: failure.message,
+				};
 			}
 			throw failure;
 		}
