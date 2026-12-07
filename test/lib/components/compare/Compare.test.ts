@@ -133,6 +133,80 @@ describe("Compare", () => {
 		).toHaveLength(7);
 	});
 
+	it("clears every selection and returns to the empty state", async () => {
+		render(Compare);
+		await selectAll();
+		expect(
+			screen.getByRole("table", { name: "Algorithm comparison" }),
+		).toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+		expect(
+			screen.queryByRole("table", { name: "Algorithm comparison" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByText("Pick at least one algorithm above to compare."),
+		).toBeInTheDocument();
+	});
+
+	it("removes an algorithm's row as soon as it's deselected", async () => {
+		render(Compare);
+		await selectAll();
+		expect(screen.getByRole("rowheader", { name: "RR" })).toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
+
+		expect(
+			screen.queryByRole("rowheader", { name: "RR" }),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("rowheader", { name: "FCFS" })).toBeInTheDocument();
+	});
+
+	it("only shows the quantum and preemptive controls for the selected algorithms", async () => {
+		render(Compare);
+
+		expect(
+			screen.queryByRole("spinbutton", { name: "Round robin time quantum" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("switch", { name: "Priority preemptive scheduling" }),
+		).not.toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
+		expect(
+			screen.getByRole("spinbutton", { name: "Round robin time quantum" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("switch", { name: "Priority preemptive scheduling" }),
+		).not.toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Priority" }));
+		expect(
+			screen.getByRole("switch", { name: "Priority preemptive scheduling" }),
+		).toBeInTheDocument();
+
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
+		expect(
+			screen.queryByRole("spinbutton", { name: "Round robin time quantum" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("animates one timeline per selected algorithm", async () => {
+		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
+		await fireEvent.click(screen.getByRole("button", { name: "SJF" }));
+
+		// "FCFS"/"SJF" each now render 3 times (chip, results row, timeline
+		// label); an untouched algorithm stays at 1 (its chip only).
+		expect(screen.getAllByText("FCFS")).toHaveLength(3);
+		expect(screen.getAllByText("SJF")).toHaveLength(3);
+		expect(screen.getAllByText("SRTF")).toHaveLength(1);
+		expect(
+			screen.getByRole("button", { name: /^(Play|Pause)$/ }),
+		).toBeInTheDocument();
+	});
+
 	it("reports how many algorithms are currently selected", async () => {
 		render(Compare);
 

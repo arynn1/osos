@@ -3,7 +3,14 @@ import {
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
+import { fcfs } from "#lib/scheduling/fcfs/scheduler.ts";
+import { priority } from "#lib/scheduling/priority/scheduler.ts";
+import { roundRobin } from "#lib/scheduling/round-robin/scheduler.ts";
 import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
+import { summarize } from "#lib/scheduling/shared/metrics.ts";
+import type { Process } from "#lib/scheduling/shared/types.ts";
+import { sjf } from "#lib/scheduling/sjf/scheduler.ts";
+import { srtf } from "#lib/scheduling/srtf/scheduler.ts";
 
 const OPTIONS = { quantum: ROUND_ROBIN_QUANTUM, priorityPreemptive: false };
 
@@ -99,5 +106,68 @@ describe("compareAlgorithms", () => {
 					row.summary?.averageTurnaround === 0,
 			),
 		).toBe(true);
+	});
+
+	it("only runs the algorithms named in the include set", () => {
+		const rows = compareAlgorithms(
+			SAMPLE_WORKLOAD,
+			OPTIONS,
+			new Set(["sjf", "round-robin"]),
+		);
+
+		expect(rows.map((row) => row.slug)).toEqual(["sjf", "round-robin"]);
+	});
+
+	it("returns nothing when the include set is empty", () => {
+		expect(compareAlgorithms(SAMPLE_WORKLOAD, OPTIONS, new Set())).toEqual([]);
+	});
+
+	describe("matches calling each scheduler directly", () => {
+		const workloads: Record<string, readonly Process[]> = {
+			"the sample workload": SAMPLE_WORKLOAD,
+			"simultaneous arrivals": [
+				{ id: "A", arrival: 0, burst: 4, priority: 2 },
+				{ id: "B", arrival: 0, burst: 2, priority: 1 },
+				{ id: "C", arrival: 0, burst: 6, priority: 3 },
+			],
+			"a single process": [{ id: "A", arrival: 3, burst: 5, priority: 1 }],
+			"a gap before the next arrival": [
+				{ id: "A", arrival: 0, burst: 1, priority: 1 },
+				{ id: "B", arrival: 10, burst: 3, priority: 2 },
+			],
+			"equal priorities and bursts": [
+				{ id: "A", arrival: 0, burst: 3, priority: 2 },
+				{ id: "B", arrival: 0, burst: 3, priority: 2 },
+				{ id: "C", arrival: 1, burst: 3, priority: 2 },
+			],
+		};
+
+		it.each(Object.entries(workloads))("for %s", (_, processes) => {
+			const rows = compareAlgorithms(processes, {
+				quantum: 3,
+				priorityPreemptive: true,
+			});
+			const bySlug = new Map(rows.map((row) => [row.slug, row]));
+
+			expect(bySlug.get("fcfs")?.schedule).toEqual(fcfs(processes));
+			expect(bySlug.get("sjf")?.schedule).toEqual(sjf(processes));
+			expect(bySlug.get("srtf")?.schedule).toEqual(srtf(processes));
+			expect(bySlug.get("priority")?.schedule).toEqual(
+				priority(processes, true),
+			);
+			expect(bySlug.get("round-robin")?.schedule).toEqual(
+				roundRobin(processes, 3),
+			);
+
+			for (const [slug, expected] of [
+				["fcfs", fcfs(processes)],
+				["sjf", sjf(processes)],
+				["srtf", srtf(processes)],
+				["priority", priority(processes, true)],
+				["round-robin", roundRobin(processes, 3)],
+			] as const) {
+				expect(bySlug.get(slug)?.summary).toEqual(summarize(expected));
+			}
+		});
 	});
 });
