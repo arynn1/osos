@@ -4,7 +4,7 @@ import Frame from "#lib/components/ui/Frame.svelte";
 import FrameMarks from "#lib/components/ui/FrameMarks.svelte";
 import { SITE_NAME } from "#lib/site/name.ts";
 
-const links = [{ href: "/#compare", label: "Compare" }] as const;
+const links = [{ href: "/compare", label: "Compare" }] as const;
 </script>
 
 <header id="top" class="site-header">

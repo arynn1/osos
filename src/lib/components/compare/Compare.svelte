@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
@@ -14,7 +15,10 @@ import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
+import Aurora from "#lib/components/ui/aurora/Aurora.svelte";
+import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
+import HatchBand from "#lib/components/ui/HatchBand.svelte";
 import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 
@@ -96,18 +100,28 @@ const shownMetric = (value: number | undefined): string =>
 	value !== undefined ? value.toFixed(2) : "—";
 </script>
 
-<section id="compare" class="compare" aria-labelledby="compare-title">
-	<Frame class="compare-frame">
-		<div class="band hatch" aria-hidden="true"></div>
-		<div class="head">
-			<p class="eyebrow tone-accent">04 / Compare</p>
-			<h2 id="compare-title" class="title">One workload, five answers.</h2>
-			<p class="lead">
+<header class="intro">
+	<Frame class="intro-frame">
+		<Aurora />
+		<div class="copy">
+			<Button href="/" size="sm" class="back">
+				<ArrowLeft size={14} aria-hidden="true" />
+				Home
+			</Button>
+			<p class="eyebrow tone-accent">Compare</p>
+			<h1 class="name">One workload, five answers.</h1>
+			<p class="tagline">
 				Pick the algorithms to compare, edit the processes once, and see their
 				averages side by side.
 			</p>
 		</div>
+	</Frame>
+</header>
 
+<HatchBand />
+
+<section class="compare" aria-label="Compare">
+	<Frame class="compare-frame">
 		<fieldset class="picker">
 			<legend class="visually-hidden">Algorithms to compare</legend>
 			<div class="picker-row">
@@ -348,20 +362,67 @@ const shownMetric = (value: number | undefined): string =>
 </section>
 
 <style>
-.compare {
-	border-top: var(--hairline);
-}
-
-.band {
-	height: var(--band-height);
+.intro {
 	border-bottom: var(--hairline);
 }
 
-.head {
+.intro :global(.intro-frame) {
+	min-height: 22rem;
+	overflow: hidden;
+}
+
+.copy {
+	position: relative;
+	z-index: 1;
 	display: grid;
-	gap: var(--space-4);
-	padding: var(--space-16) var(--gutter) var(--space-12);
-	border-bottom: var(--hairline);
+	align-content: start;
+	gap: var(--space-6);
+	padding: var(--space-12) var(--gutter) 9rem;
+}
+
+.copy :global(.back) {
+	justify-self: start;
+	background: var(--color-overlay);
+}
+
+.name {
+	font-size: var(--text-display);
+	line-height: var(--leading-display);
+	letter-spacing: var(--tracking-display);
+}
+
+.tagline {
+	max-width: 32rem;
+	font-size: var(--text-lg);
+	color: var(--color-text-muted);
+}
+
+@media (min-width: 1024px) {
+	.intro :global(.intro-frame) {
+		min-height: 24rem;
+	}
+
+	.copy {
+		padding-block: var(--space-16) var(--space-12);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.copy > * {
+		animation: rise var(--duration-slow) var(--ease-out) both;
+	}
+
+	.copy > :nth-child(2) {
+		animation-delay: 80ms;
+	}
+
+	.copy > :nth-child(3) {
+		animation-delay: 160ms;
+	}
+
+	.copy > :nth-child(4) {
+		animation-delay: 240ms;
+	}
 }
 
 .picker {
@@ -482,17 +543,6 @@ const shownMetric = (value: number | undefined): string =>
 	font-size: var(--text-sm);
 	font-weight: var(--weight-medium);
 	color: var(--color-text);
-}
-
-.title {
-	font-size: var(--text-4xl);
-	line-height: var(--leading-tight);
-}
-
-.lead {
-	max-width: 32rem;
-	font-size: var(--text-lg);
-	color: var(--color-text-muted);
 }
 
 .control {

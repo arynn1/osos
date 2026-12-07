@@ -16,7 +16,7 @@ describe("SiteHeader", () => {
 		).toHaveAttribute("href", "/#algorithms");
 		expect(within(nav).getByRole("link", { name: "Compare" })).toHaveAttribute(
 			"href",
-			"/#compare",
+			"/compare",
 		);
 	});
 });

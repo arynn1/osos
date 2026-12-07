@@ -11,10 +11,9 @@ describe("home page", () => {
 		).toBeInTheDocument();
 	});
 
-	it("provides the sections the header links to", () => {
+	it("provides the section the header links to", () => {
 		const { container } = render(HomePage);
 
 		expect(container.querySelector("#algorithms")).toBeInTheDocument();
-		expect(container.querySelector("#compare")).toBeInTheDocument();
 	});
 });
