@@ -12,6 +12,12 @@ import Plus from "@lucide/svelte/icons/plus";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Timer from "@lucide/svelte/icons/timer";
 import X from "@lucide/svelte/icons/x";
+import {
+	MAX_ARRIVAL,
+	MAX_BURST,
+	MAX_PRIORITY,
+	MAX_PROCESSES,
+} from "#lib/algorithms/limits.ts";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
@@ -34,7 +40,7 @@ let {
 	results = [],
 	statuses,
 	time,
-	maxProcesses = 8,
+	maxProcesses = MAX_PROCESSES,
 	showPriority = false,
 	showOutcome = true,
 	onChange,
@@ -55,10 +61,6 @@ const STATUS_ICONS: Record<ProcessStatus, typeof Clock> = {
 };
 
 type Field = "arrival" | "burst" | "priority";
-
-const MAX_ARRIVAL = 30;
-const MAX_BURST = 20;
-const MAX_PRIORITY = 20;
 
 const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
