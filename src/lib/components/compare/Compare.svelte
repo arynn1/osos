@@ -1,5 +1,4 @@
 <script lang="ts">
-import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
@@ -7,15 +6,14 @@ import {
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
+import Intro from "#lib/components/algorithm/Intro.svelte";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
-import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
+import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
-import Aurora from "#lib/components/ui/aurora/Aurora.svelte";
-import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import HatchBand from "#lib/components/ui/HatchBand.svelte";
 import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
@@ -84,23 +82,11 @@ const shownMetric = (value: number | undefined): string =>
 	value !== undefined ? value.toFixed(2) : "—";
 </script>
 
-<header class="intro">
-	<Frame class="intro-frame">
-		<Aurora />
-		<div class="copy">
-			<Button href="/" size="sm" class="back">
-				<ArrowLeft size={14} aria-hidden="true" />
-				Home
-			</Button>
-			<p class="eyebrow tone-accent">Compare</p>
-			<h1 class="name">One workload, five answers.</h1>
-			<p class="tagline">
-				Pick the algorithms to compare, edit the processes once, and see their
-				averages side by side.
-			</p>
-		</div>
-	</Frame>
-</header>
+<Intro
+	eyebrow="Compare"
+	name="One workload, five answers."
+	tagline="Pick the algorithms to compare, edit the processes once, and see their averages side by side."
+/>
 
 <HatchBand />
 
@@ -247,8 +233,10 @@ const shownMetric = (value: number | undefined): string =>
 			<header class="heading">
 				<h2 id="workload-title" class="title">Processes</h2>
 				<p class="hint">
-					Edit arrival{selected.has("priority") ? ", burst and priority" : " and burst"}.
-					Every selected algorithm's averages update as you go.
+					Edit arrival{selected.has("priority")
+						? ", burst and priority"
+						: " and burst"}. Every selected algorithm's averages update as you
+					go.
 				</p>
 			</header>
 			<WorkloadTable
@@ -263,69 +251,6 @@ const shownMetric = (value: number | undefined): string =>
 </section>
 
 <style>
-.intro {
-	border-bottom: var(--hairline);
-}
-
-.intro :global(.intro-frame) {
-	min-height: 22rem;
-	overflow: hidden;
-}
-
-.copy {
-	position: relative;
-	z-index: 1;
-	display: grid;
-	align-content: start;
-	gap: var(--space-6);
-	padding: var(--space-12) var(--gutter) 9rem;
-}
-
-.copy :global(.back) {
-	justify-self: start;
-	background: var(--color-overlay);
-}
-
-.name {
-	font-size: var(--text-display);
-	line-height: var(--leading-display);
-	letter-spacing: var(--tracking-display);
-}
-
-.tagline {
-	max-width: 32rem;
-	font-size: var(--text-lg);
-	color: var(--color-text-muted);
-}
-
-@media (min-width: 1024px) {
-	.intro :global(.intro-frame) {
-		min-height: 24rem;
-	}
-
-	.copy {
-		padding-block: var(--space-16) var(--space-12);
-	}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.copy > * {
-		animation: rise var(--duration-slow) var(--ease-out) both;
-	}
-
-	.copy > :nth-child(2) {
-		animation-delay: 80ms;
-	}
-
-	.copy > :nth-child(3) {
-		animation-delay: 160ms;
-	}
-
-	.copy > :nth-child(4) {
-		animation-delay: 240ms;
-	}
-}
-
 .picker {
 	display: grid;
 	gap: var(--space-4);

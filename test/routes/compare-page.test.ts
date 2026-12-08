@@ -15,9 +15,9 @@ describe("compare page", () => {
 		expect(
 			screen.getByRole("group", { name: "Algorithms to compare" }),
 		).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
 			"href",
-			"/",
+			"/#algorithms",
 		);
 	});
 });

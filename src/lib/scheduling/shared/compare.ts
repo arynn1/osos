@@ -1,12 +1,15 @@
 // Runs every scheduling algorithm against the same workload for side-by-side comparison.
 import { fcfs } from "../fcfs/scheduler.ts";
-import { priority, readyOrder as priorityReadyOrder } from "../priority/scheduler.ts";
 import {
-	readyOrder as roundRobinReadyOrder,
+	priority,
+	readyOrder as priorityReadyOrder,
+} from "../priority/scheduler.ts";
+import {
 	roundRobin,
+	readyOrder as roundRobinReadyOrder,
 } from "../round-robin/scheduler.ts";
-import { readyOrder as sjfReadyOrder, sjf } from "../sjf/scheduler.ts";
-import { readyOrder as srtfReadyOrder, srtf } from "../srtf/scheduler.ts";
+import { sjf, readyOrder as sjfReadyOrder } from "../sjf/scheduler.ts";
+import { srtf, readyOrder as srtfReadyOrder } from "../srtf/scheduler.ts";
 import { summarize } from "./metrics.ts";
 import type {
 	Process,
@@ -29,7 +32,9 @@ export interface CompareOptions {
 	priorityPreemptive: boolean;
 }
 
-function safeReady(ready: () => ReadyComparatorFactory): ReadyComparatorFactory | undefined {
+function safeReady(
+	ready: () => ReadyComparatorFactory,
+): ReadyComparatorFactory | undefined {
 	try {
 		return ready();
 	} catch {

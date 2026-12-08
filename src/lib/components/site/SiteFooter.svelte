@@ -64,6 +64,12 @@ $effect(() => {
 					</li>
 				{/each}
 				<li>
+					<a class="cell" href="/compare">
+						<span>Compare</span>
+						<ArrowRight class="arrow" size={14} aria-hidden="true" />
+					</a>
+				</li>
+				<li>
 					<a class="cell" href="#top">
 						<span>Back to top</span>
 						<ArrowUp class="arrow" size={14} aria-hidden="true" />
@@ -171,6 +177,11 @@ $effect(() => {
 	border-right: var(--hairline);
 }
 
+.strip li:last-child {
+	grid-column: 1 / -1;
+	border-right: 0;
+}
+
 .cell {
 	display: flex;
 	align-items: center;
@@ -184,6 +195,10 @@ $effect(() => {
 	transition:
 		background-color var(--duration-fast) var(--ease-out),
 		color var(--duration-fast) var(--ease-out);
+}
+
+.cell span {
+	white-space: nowrap;
 }
 
 .cell :global(.arrow) {
@@ -212,7 +227,11 @@ $effect(() => {
 
 @media (min-width: 1024px) {
 	.strip {
-		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+	}
+
+	.cell {
+		padding-inline: var(--space-6);
 	}
 
 	.strip li,
@@ -221,6 +240,7 @@ $effect(() => {
 	}
 
 	.strip li:last-child {
+		grid-column: auto;
 		border-right: 0;
 	}
 }

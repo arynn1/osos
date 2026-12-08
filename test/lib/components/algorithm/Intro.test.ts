@@ -25,8 +25,22 @@ describe("Intro", () => {
 	it("links back to the algorithms directory", () => {
 		render(Intro, { props: { algorithm: priority } });
 
-		expect(
-			screen.getByRole("link", { name: "All algorithms" }),
-		).toHaveAttribute("href", "/#algorithms");
+		expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
+			"href",
+			"/#algorithms",
+		);
+	});
+
+	it("takes a plain heading for pages that aren't one algorithm", () => {
+		render(Intro, {
+			props: { eyebrow: "Compare", name: "Side by side", tagline: "All five." },
+		});
+
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+			"Side by side",
+		);
+		expect(screen.getByText("Compare")).toBeInTheDocument();
+		expect(screen.getByText("All five.")).toBeInTheDocument();
+		expect(screen.queryByText(/preemptive/i)).not.toBeInTheDocument();
 	});
 });

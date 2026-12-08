@@ -38,7 +38,7 @@ describe("SiteFooter", () => {
 		);
 	});
 
-	it("links to every algorithm and back to the top", () => {
+	it("links to every algorithm, compare and back to the top", () => {
 		render(SiteFooter);
 
 		const nav = screen.getByRole("navigation", { name: "Algorithms" });
@@ -47,6 +47,10 @@ describe("SiteFooter", () => {
 				within(nav).getByRole("link", { name: algorithm.shortName }),
 			).toHaveAttribute("href", `/${algorithm.slug}`);
 		}
+		expect(within(nav).getByRole("link", { name: "Compare" })).toHaveAttribute(
+			"href",
+			"/compare",
+		);
 		expect(
 			within(nav).getByRole("link", { name: "Back to top" }),
 		).toHaveAttribute("href", "#top");
