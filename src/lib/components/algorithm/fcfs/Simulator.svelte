@@ -10,6 +10,7 @@ let processes = $state<Process[]>(
 </script>
 
 <Workspace
+	algorithm="fcfs"
 	{processes}
 	schedule={() => fcfs(processes)}
 	hint="Edit arrival and burst. Results fill in as the clock reaches them."

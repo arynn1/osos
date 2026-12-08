@@ -29,6 +29,7 @@ const compareReady = $derived.by(() => {
 </script>
 
 <Workspace
+	algorithm="round-robin"
 	{processes}
 	schedule={() => roundRobin(processes, quantum)}
 	hint="Edit arrival and burst. Results fill in as the clock reaches them."

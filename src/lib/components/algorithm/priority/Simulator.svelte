@@ -19,6 +19,7 @@ const compareReady = $derived(readyOrder(processes));
 </script>
 
 <Workspace
+	algorithm={preemptive ? "priority-preemptive" : "priority-non-preemptive"}
 	{processes}
 	schedule={() => priority(processes, preemptive)}
 	hint="Edit arrival, burst, and priority. Results fill in as the clock reaches them."

@@ -12,6 +12,7 @@ const compareReady = $derived(readyOrder(processes));
 </script>
 
 <Workspace
+	algorithm="sjf"
 	{processes}
 	schedule={() => sjf(processes)}
 	hint="Edit arrival and burst. Results fill in as the clock reaches them."

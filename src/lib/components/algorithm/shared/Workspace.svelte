@@ -17,6 +17,7 @@ import { playCues } from "./sound.svelte.ts";
 import WorkloadTable from "./WorkloadTable.svelte";
 
 interface Props {
+	algorithm: string;
 	processes: Process[];
 	schedule: () => Schedule;
 	hint: string;
@@ -27,6 +28,7 @@ interface Props {
 }
 
 let {
+	algorithm,
 	processes,
 	schedule,
 	hint,
@@ -100,6 +102,7 @@ playCues(() => snapshot);
 				{/if}
 			</header>
 			<WorkloadTable
+				{algorithm}
 				{processes}
 				results={outcome.schedule?.results}
 				statuses={snapshot?.statuses}

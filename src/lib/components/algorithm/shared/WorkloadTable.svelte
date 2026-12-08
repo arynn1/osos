@@ -4,6 +4,7 @@ import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import Check from "@lucide/svelte/icons/check";
 import Clock from "@lucide/svelte/icons/clock";
 import Cpu from "@lucide/svelte/icons/cpu";
+import Download from "@lucide/svelte/icons/download";
 import FlagTriangleRight from "@lucide/svelte/icons/flag-triangle-right";
 import Hourglass from "@lucide/svelte/icons/hourglass";
 import LogIn from "@lucide/svelte/icons/log-in";
@@ -13,12 +14,15 @@ import Repeat from "@lucide/svelte/icons/repeat";
 import Timer from "@lucide/svelte/icons/timer";
 import X from "@lucide/svelte/icons/x";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
+import Button from "#lib/components/ui/Button.svelte";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
 import Formula from "./Formula.svelte";
+import { resultsCsv, resultsFilename } from "./results-csv.ts";
 import Scrubber from "./Scrubber.svelte";
 
 interface Props {
+	algorithm: string;
 	processes: readonly Process[];
 	results?: readonly ProcessResult[];
 	statuses?: ReadonlyMap<string, ProcessStatus>;
@@ -29,6 +33,7 @@ interface Props {
 }
 
 let {
+	algorithm,
 	processes,
 	results = [],
 	statuses,
@@ -108,6 +113,18 @@ function add(): void {
 			...(showPriority ? { priority: MAX_PRIORITY } : {}),
 		},
 	]);
+}
+
+function exportCsv(): void {
+	const csv = resultsCsv(processes, results, showPriority);
+	const url = URL.createObjectURL(
+		new Blob([csv], { type: "text/csv;charset=utf-8" }),
+	);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = resultsFilename(algorithm);
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 </script>
 
@@ -262,7 +279,18 @@ function add(): void {
 		<Plus size={14} aria-hidden="true" />
 		Add process
 	</button>
-	<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
+	<div class="footer-actions">
+		<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
+		<Button
+			variant="outline"
+			size="sm"
+			disabled={!allFinished}
+			onclick={exportCsv}
+		>
+			<Download size={14} aria-hidden="true" />
+			Export CSV
+		</Button>
+	</div>
 </div>
 
 <style>
@@ -456,6 +484,12 @@ tr[data-status="pending"] .process {
 	gap: var(--space-4);
 	padding: var(--space-3) var(--gutter);
 	border-top: var(--hairline);
+}
+
+.footer-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
 }
 
 .add {
