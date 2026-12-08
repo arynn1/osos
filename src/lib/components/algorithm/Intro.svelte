@@ -7,16 +7,32 @@ import Aurora from "#lib/components/ui/aurora/Aurora.svelte";
 import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 
-interface Props {
-	algorithm: Algorithm;
+interface Heading {
+	eyebrow: string;
+	name: string;
+	tagline: string;
 }
 
-let { algorithm }: Props = $props();
+type Props = { algorithm: Algorithm } | Heading;
 
-const number = $derived(
+let props: Props = $props();
+
+const algorithmNumber = (algorithm: Algorithm): string =>
 	String(
 		ALGORITHMS.findIndex(({ slug }) => slug === algorithm.slug) + 1,
-	).padStart(2, "0"),
+	).padStart(2, "0");
+
+const heading = $derived<Heading>(
+	"algorithm" in props
+		? {
+				eyebrow: `${algorithmNumber(props.algorithm)} / ${props.algorithm.shortName}`,
+				name: props.algorithm.name,
+				tagline: props.algorithm.tagline,
+			}
+		: props,
+);
+const modes = $derived(
+	"algorithm" in props ? modesLabel(props.algorithm.modes) : null,
 );
 </script>
 
@@ -26,14 +42,16 @@ const number = $derived(
 		<div class="copy">
 			<Button href="/#algorithms" size="sm" class="back">
 				<ArrowLeft size={14} aria-hidden="true" />
-				All algorithms
+				Back
 			</Button>
 			<div class="kicker">
-				<p class="eyebrow tone-accent">{number} / {algorithm.shortName}</p>
-				<p class="eyebrow tone-muted mode">{modesLabel(algorithm.modes)}</p>
+				<p class="eyebrow tone-accent">{heading.eyebrow}</p>
+				{#if modes}
+					<p class="eyebrow tone-muted mode">{modes}</p>
+				{/if}
 			</div>
-			<h1 class="name">{algorithm.name}</h1>
-			<p class="tagline">{algorithm.tagline}</p>
+			<h1 class="name">{heading.name}</h1>
+			<p class="tagline">{heading.tagline}</p>
 		</div>
 	</Frame>
 </header>
