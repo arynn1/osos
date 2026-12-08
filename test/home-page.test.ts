@@ -16,4 +16,12 @@ describe("home page", () => {
 
 		expect(container.querySelector("#algorithms")).toBeInTheDocument();
 	});
+
+	it("links to the comparison tool", () => {
+		render(HomePage);
+
+		expect(
+			screen.getByRole("link", { name: /^Compare algorithms/ }),
+		).toHaveAttribute("href", "/compare");
+	});
 });

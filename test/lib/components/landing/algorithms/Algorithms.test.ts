@@ -36,12 +36,4 @@ describe("Algorithms", () => {
 		expect(modes("Round Robin")).toBe("Preemptive");
 		expect(modes("First Come, First Served")).toBe("Non-preemptive");
 	});
-
-	it("links to the comparison tool below the grid", () => {
-		render(Algorithms);
-
-		expect(
-			screen.getByRole("link", { name: "Compare all five side by side" }),
-		).toHaveAttribute("href", "/compare");
-	});
 });

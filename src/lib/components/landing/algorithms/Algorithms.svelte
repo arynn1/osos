@@ -1,5 +1,4 @@
 <script lang="ts">
-import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import { ALGORITHMS } from "#lib/algorithms/registry.ts";
 import Frame from "#lib/components/ui/Frame.svelte";
 import FrameMarks from "#lib/components/ui/FrameMarks.svelte";
@@ -24,11 +23,6 @@ import Cell from "./Cell.svelte";
 				<li class="slot"><Cell {algorithm} {index} /></li>
 			{/each}
 		</ul>
-
-		<a class="compare-strip" href="/compare">
-			<span>Compare all five side by side</span>
-			<ArrowRight class="arrow" size={14} aria-hidden="true" />
-		</a>
 	</Frame>
 </section>
 
@@ -90,36 +84,6 @@ import Cell from "./Cell.svelte";
 
 	.slot:not(:nth-child(3n)) {
 		border-right: var(--hairline);
-	}
-}
-
-.compare-strip {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-3);
-	min-height: 3.5rem;
-	font-size: var(--text-sm);
-	font-weight: var(--weight-medium);
-	color: var(--color-text-muted);
-	transition:
-		background-color var(--duration-fast) var(--ease-out),
-		color var(--duration-fast) var(--ease-out);
-}
-
-.compare-strip :global(.arrow) {
-	transition: transform var(--duration-fast) var(--ease-out);
-}
-
-@media (hover: hover) {
-	.compare-strip:hover {
-		color: var(--color-text);
-		background: var(--color-tint);
-	}
-
-	.compare-strip:hover :global(.arrow) {
-		color: var(--color-accent);
-		transform: translateX(2px);
 	}
 }
 </style>
