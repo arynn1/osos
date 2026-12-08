@@ -10,6 +10,7 @@ import {
 import Intro from "#lib/components/algorithm/Intro.svelte";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
+import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
@@ -73,6 +74,11 @@ $effect(() => {
 });
 
 $effect(() => () => playback.destroy());
+
+function loadScenario(next: Process[]): void {
+	processes = next;
+	playback.seek(0);
+}
 
 /* Sound follows the first selected algorithm. */
 const leadRow = $derived(rows.find((row) => row.schedule));
@@ -257,6 +263,9 @@ const shownMetric = (value: number | undefined): string =>
 						: " and burst"}. Every selected algorithm's averages update as you
 					go.
 				</p>
+				<div class="scenario">
+					<ScenarioPicker {processes} showPriority onLoad={loadScenario} />
+				</div>
 			</header>
 			<WorkloadTable
 				{processes}
@@ -457,18 +466,41 @@ tbody tr {
 
 .heading {
 	display: grid;
-	gap: var(--space-2);
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "title scenario";
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
 	padding: var(--space-5) var(--gutter);
 	border-bottom: var(--hairline);
 }
 
 .heading .title {
+	grid-area: title;
 	font-size: var(--text-base);
 }
 
 .hint {
+	display: none;
+	grid-area: hint;
 	font-size: var(--text-sm);
 	color: var(--color-text-faint);
+}
+
+.scenario {
+	grid-area: scenario;
+}
+
+@media (min-width: 768px) {
+	.heading {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "title hint scenario";
+		align-items: baseline;
+		gap: var(--space-2) var(--space-3);
+	}
+
+	.hint {
+		display: block;
+	}
 }
 
 .table th:first-child {

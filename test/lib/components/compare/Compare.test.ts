@@ -254,4 +254,32 @@ describe("Compare", () => {
 			expect(cell).not.toHaveAttribute("data-best");
 		}
 	});
+
+	it("loads a scenario into every selected algorithm and rewinds the clock", async () => {
+		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
+		await fireEvent.click(screen.getByRole("button", { name: "SRTF" }));
+		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
+			target: { value: "6" },
+		});
+
+		await fireEvent.click(screen.getByRole("combobox", { name: "Scenario" }));
+		await fireEvent.click(
+			screen.getByRole("option", { name: "Convoy effect" }),
+		);
+
+		expect(
+			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
+		).toHaveLength(4);
+		expect(
+			within(resultsRow("FCFS")).getAllByRole("cell")[1],
+		).toHaveTextContent("9.25");
+		expect(
+			within(resultsRow("SRTF")).getAllByRole("cell")[1],
+		).toHaveTextContent("2.00");
+		expect(screen.getByRole("slider", { name: "Time" })).toHaveAttribute(
+			"aria-valuetext",
+			"t = 0 of 17",
+		);
+	});
 });
