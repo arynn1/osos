@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+	ALGORITHMS,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
 import { fcfs } from "#lib/scheduling/fcfs/scheduler.ts";
 import { priority } from "#lib/scheduling/priority/scheduler.ts";
 import { roundRobin } from "#lib/scheduling/round-robin/scheduler.ts";
-import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
+import { compareAlgorithms, RUNNERS } from "#lib/scheduling/shared/compare.ts";
 import { summarize } from "#lib/scheduling/shared/metrics.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 import { sjf } from "#lib/scheduling/sjf/scheduler.ts";
@@ -15,6 +16,18 @@ import { srtf } from "#lib/scheduling/srtf/scheduler.ts";
 const OPTIONS = { quantum: ROUND_ROBIN_QUANTUM, priorityPreemptive: false };
 
 describe("compareAlgorithms", () => {
+	it("has a scheduler for every algorithm in the registry", () => {
+		expect(Object.keys(RUNNERS).toSorted()).toEqual(
+			ALGORITHMS.map((algorithm) => algorithm.slug).toSorted(),
+		);
+	});
+
+	it("takes each row's short name from the registry", () => {
+		expect(
+			compareAlgorithms(SAMPLE_WORKLOAD, OPTIONS).map((row) => row.shortName),
+		).toEqual(ALGORITHMS.map((algorithm) => algorithm.shortName));
+	});
+
 	it("covers all five algorithms in a fixed order", () => {
 		const rows = compareAlgorithms(SAMPLE_WORKLOAD, OPTIONS);
 

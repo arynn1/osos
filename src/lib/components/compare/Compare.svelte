@@ -67,8 +67,7 @@ $effect(() => {
 
 $effect(() => () => playback.destroy());
 
-/* Only the first selected algorithm cues sound; playing all of them at once
-   would overlap into noise. */
+/* Sound follows the first selected algorithm. */
 const leadRow = $derived(rows.find((row) => row.schedule));
 const leadSnapshot = $derived(
 	leadRow?.schedule

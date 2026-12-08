@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { tick } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sound } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import Compare from "#lib/components/compare/Compare.svelte";
+
+afterEach(() => vi.restoreAllMocks());
 
 const resultsRow = (shortName: string): HTMLElement => {
 	const table = screen.getByRole("table", { name: "Algorithm comparison" });
@@ -185,18 +189,27 @@ describe("Compare", () => {
 	});
 
 	it("animates one timeline per selected algorithm", async () => {
-		render(Compare);
+		const { container } = render(Compare);
 		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
 		await fireEvent.click(screen.getByRole("button", { name: "SJF" }));
 
-		// "FCFS"/"SJF" each now render 3 times (chip, results row, timeline
-		// label); an untouched algorithm stays at 1 (its chip only).
-		expect(screen.getAllByText("FCFS")).toHaveLength(3);
-		expect(screen.getAllByText("SJF")).toHaveLength(3);
-		expect(screen.getAllByText("SRTF")).toHaveLength(1);
+		expect(container.querySelectorAll(".timeline-row figure")).toHaveLength(2);
 		expect(
-			screen.getByRole("button", { name: /^(Play|Pause)$/ }),
-		).toBeInTheDocument();
+			screen.getAllByRole("button", { name: /^(Play|Pause)$/ }),
+		).toHaveLength(1);
+	});
+
+	it("plays the first selected algorithm's cues as the clock steps forward", async () => {
+		const play = vi.spyOn(sound, "play").mockImplementation(() => {});
+		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "RR" }));
+		await fireEvent.click(screen.getByRole("button", { name: "SJF" }));
+
+		await fireEvent.click(screen.getByRole("button", { name: "Next tick" }));
+		await tick();
+
+		expect(play).toHaveBeenCalledTimes(1);
+		expect(play.mock.calls[0]?.[0]).not.toHaveLength(0);
 	});
 
 	it("reports how many algorithms are currently selected", async () => {
