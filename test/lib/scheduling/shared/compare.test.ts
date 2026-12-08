@@ -7,7 +7,11 @@ import {
 import { fcfs } from "#lib/scheduling/fcfs/scheduler.ts";
 import { priority } from "#lib/scheduling/priority/scheduler.ts";
 import { roundRobin } from "#lib/scheduling/round-robin/scheduler.ts";
-import { compareAlgorithms, RUNNERS } from "#lib/scheduling/shared/compare.ts";
+import {
+	compareAlgorithms,
+	RUNNERS,
+	winners,
+} from "#lib/scheduling/shared/compare.ts";
 import { summarize } from "#lib/scheduling/shared/metrics.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 import { sjf } from "#lib/scheduling/sjf/scheduler.ts";
@@ -182,5 +186,51 @@ describe("compareAlgorithms", () => {
 				expect(bySlug.get(slug)?.summary).toEqual(summarize(expected));
 			}
 		});
+	});
+});
+
+describe("winners", () => {
+	it("picks the lowest value of each metric", () => {
+		const best = winners(compareAlgorithms(SAMPLE_WORKLOAD, OPTIONS));
+
+		expect([...best.averageTurnaround]).toEqual(["srtf"]);
+		expect([...best.averageWaiting]).toEqual(["srtf"]);
+		expect([...best.averageResponse]).toEqual(["srtf"]);
+	});
+
+	it("marks every algorithm that ties for the lowest value", () => {
+		const best = winners(
+			compareAlgorithms(
+				SAMPLE_WORKLOAD,
+				{ ...OPTIONS, quantum: 100 },
+				new Set(["fcfs", "round-robin"]),
+			),
+		);
+
+		expect(best.averageWaiting).toEqual(new Set(["fcfs", "round-robin"]));
+	});
+
+	it("skips rows that failed to schedule", () => {
+		const best = winners(
+			compareAlgorithms(
+				[
+					{ id: "A", arrival: 0, burst: 3 },
+					{ id: "B", arrival: 1, burst: 1 },
+				],
+				OPTIONS,
+				new Set(["fcfs", "sjf", "priority"]),
+			),
+		);
+
+		expect(best.averageWaiting.has("priority")).toBe(false);
+		expect(best.averageWaiting.size).toBeGreaterThan(0);
+	});
+
+	it("marks nothing with fewer than two results", () => {
+		const best = winners(
+			compareAlgorithms(SAMPLE_WORKLOAD, OPTIONS, new Set(["fcfs"])),
+		);
+
+		expect(best.averageWaiting.size).toBe(0);
 	});
 });

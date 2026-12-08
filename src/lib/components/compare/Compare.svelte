@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from "@lucide/svelte/icons/check";
 import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
@@ -16,7 +17,11 @@ import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import HatchBand from "#lib/components/ui/HatchBand.svelte";
-import { compareAlgorithms } from "#lib/scheduling/shared/compare.ts";
+import {
+	COMPARED_METRICS,
+	compareAlgorithms,
+	winners,
+} from "#lib/scheduling/shared/compare.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 
@@ -53,6 +58,8 @@ function clearSelected(): void {
 const rows = $derived(
 	compareAlgorithms(processes, { quantum, priorityPreemptive }, selected),
 );
+
+const best = $derived(winners(rows));
 
 const playback = new Playback();
 
@@ -207,15 +214,28 @@ const shownMetric = (value: number | undefined): string =>
 							<tr>
 								<th scope="row">{row.shortName}</th>
 								{#if row.summary}
-									<td class="numeric">
-										{shownMetric(row.summary.averageTurnaround)}
-									</td>
-									<td class="numeric strong">
-										{shownMetric(row.summary.averageWaiting)}
-									</td>
-									<td class="numeric">
-										{shownMetric(row.summary.averageResponse)}
-									</td>
+									{#each COMPARED_METRICS as metric (metric)}
+										{@const isBest = best[metric].has(row.slug)}
+										<td
+											class="numeric"
+											class:strong={metric === "averageWaiting"}
+											data-best={isBest || undefined}
+										>
+											{#if isBest}
+												<span class="best">
+													<Check
+														size={12}
+														strokeWidth={2.5}
+														aria-hidden="true"
+													/>
+													<span class="visually-hidden">Lowest:</span>
+													{shownMetric(row.summary[metric])}
+												</span>
+											{:else}
+												{shownMetric(row.summary[metric])}
+											{/if}
+										</td>
+									{/each}
 								{:else}
 									<td class="error" colspan="3">
 										<span role="alert">{row.error}</span>
@@ -462,5 +482,17 @@ tbody tr {
 
 .results {
 	table-layout: auto;
+}
+
+.best {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	font-weight: var(--weight-semibold);
+	color: var(--color-text);
+}
+
+.best :global(svg) {
+	color: var(--color-accent);
 }
 </style>

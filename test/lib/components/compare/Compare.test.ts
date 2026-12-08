@@ -231,4 +231,27 @@ describe("Compare", () => {
 			screen.getByText("Comparing 5 of 5 algorithms."),
 		).toBeInTheDocument();
 	});
+
+	it("marks the lowest value in each results column", async () => {
+		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
+		await fireEvent.click(screen.getByRole("button", { name: "SRTF" }));
+
+		for (const cell of within(resultsRow("SRTF")).getAllByRole("cell")) {
+			expect(cell).toHaveAttribute("data-best");
+			expect(cell).toHaveTextContent(/^Lowest:/);
+		}
+		for (const cell of within(resultsRow("FCFS")).getAllByRole("cell")) {
+			expect(cell).not.toHaveAttribute("data-best");
+		}
+	});
+
+	it("marks no winner when only one algorithm is selected", async () => {
+		render(Compare);
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
+
+		for (const cell of within(resultsRow("FCFS")).getAllByRole("cell")) {
+			expect(cell).not.toHaveAttribute("data-best");
+		}
+	});
 });

@@ -84,6 +84,42 @@ function failed(slug: string, shortName: string, error: string): ComparisonRow {
 	};
 }
 
+export const COMPARED_METRICS = [
+	"averageTurnaround",
+	"averageWaiting",
+	"averageResponse",
+] as const;
+
+export type ComparedMetric = (typeof COMPARED_METRICS)[number];
+
+const toHundredths = (value: number): number => Math.round(value * 100);
+
+/** Slugs with the lowest value of each metric, ties included; none with fewer than two results. */
+export function winners(
+	rows: readonly ComparisonRow[],
+): Record<ComparedMetric, ReadonlySet<string>> {
+	const scored = rows.filter(
+		(row): row is ComparisonRow & { summary: ScheduleSummary } =>
+			row.summary !== null,
+	);
+	const pick = (metric: ComparedMetric): ReadonlySet<string> => {
+		if (scored.length < 2) return new Set();
+		const best = Math.min(
+			...scored.map((row) => toHundredths(row.summary[metric])),
+		);
+		return new Set(
+			scored
+				.filter((row) => toHundredths(row.summary[metric]) === best)
+				.map((row) => row.slug),
+		);
+	};
+	return {
+		averageTurnaround: pick("averageTurnaround"),
+		averageWaiting: pick("averageWaiting"),
+		averageResponse: pick("averageResponse"),
+	};
+}
+
 export function compareAlgorithms(
 	processes: readonly Process[],
 	options: CompareOptions,
