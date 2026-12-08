@@ -156,4 +156,26 @@ describe("Simulator", () => {
 			vi.useRealTimers();
 		}
 	});
+
+	it("loads a scenario and rewinds the clock", async () => {
+		render(Simulator);
+		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
+			target: { value: "8" },
+		});
+
+		await fireEvent.click(screen.getByRole("combobox", { name: "Scenario" }));
+		await fireEvent.click(
+			screen.getByRole("option", { name: "Convoy effect" }),
+		);
+
+		const table = screen.getByRole("table", { name: "Processes" });
+		expect(within(table).getAllByRole("rowheader")).toHaveLength(4);
+		expect(screen.getByRole("slider", { name: "Time" })).toHaveAttribute(
+			"aria-valuetext",
+			"t = 0 of 17",
+		);
+		expect(
+			screen.queryByRole("spinbutton", { name: /^Priority for/ }),
+		).not.toBeInTheDocument();
+	});
 });

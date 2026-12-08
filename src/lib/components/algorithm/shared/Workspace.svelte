@@ -12,6 +12,7 @@ import type {
 } from "#lib/scheduling/shared/types.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
 import { Playback } from "./playback.svelte.ts";
+import ScenarioPicker from "./ScenarioPicker.svelte";
 import Stage from "./Stage.svelte";
 import { playCues } from "./sound.svelte.ts";
 import WorkloadTable from "./WorkloadTable.svelte";
@@ -69,6 +70,11 @@ $effect(() => {
 
 $effect(() => () => playback.destroy());
 
+function loadScenario(next: Process[]): void {
+	onProcessesChange(next);
+	playback.seek(0);
+}
+
 playCues(() => snapshot);
 </script>
 
@@ -95,6 +101,9 @@ playCues(() => snapshot);
 			<header class="heading">
 				<h2 id="workload-title" class="title">Processes</h2>
 				<p class="hint">{hint}</p>
+				<div class="scenario">
+					<ScenarioPicker {processes} {showPriority} onLoad={loadScenario} />
+				</div>
 				{#if control}
 					<div class="control">{@render control()}</div>
 				{/if}
@@ -130,7 +139,9 @@ playCues(() => snapshot);
 .heading {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "title control";
+	grid-template-areas:
+		"title control"
+		"scenario scenario";
 	align-items: center;
 	gap: var(--space-2) var(--space-3);
 	padding: var(--space-5) var(--gutter);
@@ -149,6 +160,10 @@ playCues(() => snapshot);
 	color: var(--color-text-faint);
 }
 
+.scenario {
+	grid-area: scenario;
+}
+
 .control {
 	grid-area: control;
 	display: inline-flex;
@@ -158,8 +173,8 @@ playCues(() => snapshot);
 
 @media (min-width: 768px) {
 	.heading {
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		grid-template-areas: "title hint control";
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-areas: "title hint scenario control";
 		align-items: baseline;
 	}
 

@@ -78,4 +78,19 @@ describe("Priority Simulator", () => {
 		expect(cell("P3", "Start")).toHaveTextContent("8");
 		expect(cell("P3", "Completion")).toHaveTextContent("9");
 	});
+
+	it("loads a scenario with its priorities", async () => {
+		render(Simulator);
+
+		await fireEvent.click(screen.getByRole("combobox", { name: "Scenario" }));
+		await fireEvent.click(screen.getByRole("option", { name: "Starvation" }));
+		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
+			target: { value: "20" },
+		});
+
+		expect(
+			screen.getByRole("spinbutton", { name: "Priority for P2" }),
+		).toHaveAttribute("aria-valuenow", "20");
+		expect(cell("P2", "Waiting")).toHaveTextContent("16");
+	});
 });
