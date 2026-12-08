@@ -25,6 +25,7 @@ interface Props {
 	time: number;
 	maxProcesses?: number;
 	showPriority?: boolean;
+	showOutcome?: boolean;
 	onChange: (next: Process[]) => void;
 }
 
@@ -35,6 +36,7 @@ let {
 	time,
 	maxProcesses = 8,
 	showPriority = false,
+	showOutcome = true,
 	onChange,
 }: Props = $props();
 
@@ -122,7 +124,11 @@ function add(): void {
 {/snippet}
 
 <div class="scroller">
-	<table class="table" data-priority={showPriority || undefined}>
+	<table
+		class="table"
+		data-priority={showPriority || undefined}
+		data-outcome={showOutcome || undefined}
+	>
 		<caption class="visually-hidden">
 			Processes
 		</caption>
@@ -133,9 +139,11 @@ function add(): void {
 			{#if showPriority}
 				<col class="col-input">
 			{/if}
-			<col class="col-status">
-			<col class="col-output" span="2">
-			<col class="col-metric" span="2">
+			{#if showOutcome}
+				<col class="col-status">
+				<col class="col-output" span="2">
+				<col class="col-metric" span="2">
+			{/if}
 			<col class="col-action">
 		</colgroup>
 		<thead>
@@ -148,17 +156,19 @@ function add(): void {
 						{@render heading(ArrowUpDown, "Priority")}
 					</th>
 				{/if}
-				<th scope="col">{@render heading(Activity, "Status")}</th>
-				<th scope="col" class="output">{@render heading(Play, "Start")}</th>
-				<th scope="col">
-					{@render heading(FlagTriangleRight, "Completion")}
-				</th>
-				<th scope="col" class="explained">
-					{@render heading(Repeat, "Turnaround", "Completion − Arrival")}
-				</th>
-				<th scope="col" class="explained">
-					{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
-				</th>
+				{#if showOutcome}
+					<th scope="col">{@render heading(Activity, "Status")}</th>
+					<th scope="col" class="output">{@render heading(Play, "Start")}</th>
+					<th scope="col">
+						{@render heading(FlagTriangleRight, "Completion")}
+					</th>
+					<th scope="col" class="explained">
+						{@render heading(Repeat, "Turnaround", "Completion − Arrival")}
+					</th>
+					<th scope="col" class="explained">
+						{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
+					</th>
+				{/if}
 				<th scope="col"><span class="visually-hidden">Remove</span></th>
 			</tr>
 		</thead>
@@ -204,21 +214,23 @@ function add(): void {
 							/>
 						</td>
 					{/if}
-					<td>
-						{#if status}
-							{@const Icon = STATUS_ICONS[status]}
-							<span class="badge" data-status={status}>
-								<Icon size={12} strokeWidth={2} aria-hidden="true" />
-								{STATUS_LABELS[status]}
-							</span>
-						{:else}
-							—
-						{/if}
-					</td>
-					<td class="numeric output">{shown(result?.start, started)}</td>
-					<td class="numeric">{shown(result?.completion, finished)}</td>
-					<td class="numeric">{shown(result?.turnaround, finished)}</td>
-					<td class="numeric strong">{shown(result?.waiting, started)}</td>
+					{#if showOutcome}
+						<td>
+							{#if status}
+								{@const Icon = STATUS_ICONS[status]}
+								<span class="badge" data-status={status}>
+									<Icon size={12} strokeWidth={2} aria-hidden="true" />
+									{STATUS_LABELS[status]}
+								</span>
+							{:else}
+								—
+							{/if}
+						</td>
+						<td class="numeric output">{shown(result?.start, started)}</td>
+						<td class="numeric">{shown(result?.completion, finished)}</td>
+						<td class="numeric">{shown(result?.turnaround, finished)}</td>
+						<td class="numeric strong">{shown(result?.waiting, started)}</td>
+					{/if}
 					<td class="actions">
 						<button
 							type="button"
@@ -233,22 +245,24 @@ function add(): void {
 				</tr>
 			{/each}
 		</tbody>
-		<tfoot>
-			<tr class="summary">
-				<td class="label">Average</td>
-				<td class="input"></td>
-				<td class="input"></td>
-				{#if showPriority}
+		{#if showOutcome}
+			<tfoot>
+				<tr class="summary">
+					<td class="label">Average</td>
 					<td class="input"></td>
-				{/if}
-				<td></td>
-				<td class="numeric output">—</td>
-				<td class="numeric">—</td>
-				<td class="numeric">{shownAverage(averages?.turnaround)}</td>
-				<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
-				<td></td>
-			</tr>
-		</tfoot>
+					<td class="input"></td>
+					{#if showPriority}
+						<td class="input"></td>
+					{/if}
+					<td></td>
+					<td class="numeric output">—</td>
+					<td class="numeric">—</td>
+					<td class="numeric">{shownAverage(averages?.turnaround)}</td>
+					<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
+					<td></td>
+				</tr>
+			</tfoot>
+		{/if}
 	</table>
 </div>
 
@@ -283,6 +297,14 @@ function add(): void {
 
 .table[data-priority] {
 	min-width: calc(2 * var(--gutter) + 70.75rem);
+}
+
+.table:not([data-outcome]) {
+	min-width: calc(2 * var(--gutter) + 25rem);
+}
+
+.table:not([data-outcome])[data-priority] {
+	min-width: calc(2 * var(--gutter) + 32.75rem);
 }
 
 .col-process {

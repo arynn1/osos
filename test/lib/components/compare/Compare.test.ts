@@ -11,25 +11,19 @@ const resultsRow = (shortName: string): HTMLElement => {
 	return row;
 };
 
-const openWorkload = () =>
-	fireEvent.click(screen.getByRole("button", { name: /^Customize processes/ }));
-
 const selectAll = () =>
 	fireEvent.click(screen.getByRole("button", { name: "Select all" }));
 
 describe("Compare", () => {
-	it("keeps the process editor collapsed until opened", async () => {
+	it("keeps the process editor open with no disclosure to find", () => {
 		render(Compare);
-
-		expect(
-			screen.queryByRole("spinbutton", { name: /^Burst time for/ }),
-		).not.toBeInTheDocument();
-
-		await openWorkload();
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
 		).toHaveLength(5);
+		expect(
+			screen.queryByRole("button", { name: /^Customize processes/ }),
+		).not.toBeInTheDocument();
 	});
 
 	it("shows nothing selected and an empty state by default", () => {
@@ -98,7 +92,6 @@ describe("Compare", () => {
 	it("recomputes every algorithm when a process is edited", async () => {
 		render(Compare);
 		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
-		await openWorkload();
 
 		await fireEvent.keyDown(
 			screen.getByRole("spinbutton", { name: "Burst time for P1" }),
@@ -112,7 +105,6 @@ describe("Compare", () => {
 
 	it("adds and removes processes, capped at 8", async () => {
 		render(Compare);
-		await openWorkload();
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
