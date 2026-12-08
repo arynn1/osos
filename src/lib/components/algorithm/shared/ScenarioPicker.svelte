@@ -57,8 +57,13 @@ function load(key: string): void {
 
 <style>
 .picker {
-	display: inline-flex;
+	display: flex;
 	align-items: center;
-	gap: var(--space-2);
+	gap: var(--space-3);
+}
+
+.picker > :global(.select) {
+	flex: 1 1 auto;
+	min-inline-size: 0;
 }
 </style>

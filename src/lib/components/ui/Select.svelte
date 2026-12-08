@@ -140,6 +140,7 @@ function onWindowPointerDown(event: PointerEvent): void {
 .select {
 	position: relative;
 	display: inline-block;
+	inline-size: var(--select-inline-size, 9rem);
 }
 
 .trigger {
@@ -147,7 +148,7 @@ function onWindowPointerDown(event: PointerEvent): void {
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: var(--space-1);
-	inline-size: 9rem;
+	inline-size: 100%;
 	height: var(--control-height-sm);
 	padding-inline: var(--space-2);
 	border: 1px solid var(--color-line-strong);
@@ -192,6 +193,18 @@ function onWindowPointerDown(event: PointerEvent): void {
 	border: 1px solid var(--color-line-strong);
 	border-radius: var(--radius);
 	background: var(--color-surface-raised);
+}
+
+@media (pointer: coarse) {
+	.trigger {
+		height: var(--control-height);
+		font-size: var(--text-sm);
+	}
+
+	.option {
+		padding-block: var(--space-2);
+		font-size: var(--text-sm);
+	}
 }
 
 .listbox[hidden] {

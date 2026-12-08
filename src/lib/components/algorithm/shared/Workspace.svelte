@@ -98,7 +98,7 @@ playCues(() => snapshot);
 		</section>
 
 		<section class="workload" aria-labelledby="workload-title">
-			<header class="heading">
+			<header class="heading" data-solo={!control || undefined}>
 				<h2 id="workload-title" class="title">Processes</h2>
 				<p class="hint">{hint}</p>
 				<div class="scenario">
@@ -162,6 +162,17 @@ playCues(() => snapshot);
 
 .scenario {
 	grid-area: scenario;
+	--select-inline-size: 100%;
+	padding-top: var(--space-3);
+}
+
+.heading[data-solo] {
+	grid-template-areas: "title scenario";
+}
+
+.heading[data-solo] .scenario {
+	--select-inline-size: 9rem;
+	padding-top: 0;
 }
 
 .control {
@@ -178,8 +189,18 @@ playCues(() => snapshot);
 		align-items: baseline;
 	}
 
+	.heading[data-solo] {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "title hint scenario";
+	}
+
 	.hint {
 		display: block;
+	}
+
+	.scenario {
+		--select-inline-size: 9rem;
+		padding-top: 0;
 	}
 }
 

@@ -467,9 +467,7 @@ tbody tr {
 .heading {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas:
-		"title scenario"
-		"hint hint";
+	grid-template-areas: "title scenario";
 	align-items: center;
 	gap: var(--space-2) var(--space-3);
 	padding: var(--space-5) var(--gutter);
@@ -482,6 +480,7 @@ tbody tr {
 }
 
 .hint {
+	display: none;
 	grid-area: hint;
 	font-size: var(--text-sm);
 	color: var(--color-text-faint);
@@ -489,6 +488,19 @@ tbody tr {
 
 .scenario {
 	grid-area: scenario;
+}
+
+@media (min-width: 768px) {
+	.heading {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "title hint scenario";
+		align-items: baseline;
+		gap: var(--space-2) var(--space-3);
+	}
+
+	.hint {
+		display: block;
+	}
 }
 
 .table th:first-child {
