@@ -1,5 +1,9 @@
 <script lang="ts">
-import { findPreset, PRESETS } from "#lib/algorithms/presets.ts";
+import {
+	findPreset,
+	PRESETS,
+	presetProcesses,
+} from "#lib/algorithms/presets.ts";
 import type { SampleProcess } from "#lib/algorithms/types.ts";
 import Select from "#lib/components/ui/Select.svelte";
 import type { Process } from "#lib/scheduling/shared/types.ts";
@@ -35,12 +39,13 @@ const matches = (presetProcesses: readonly SampleProcess[]): boolean =>
 	});
 
 const selected = $derived(
-	PRESETS.find((preset) => matches(preset.processes))?.key ?? "",
+	PRESETS.find((preset) => matches(presetProcesses(preset, processes.length)))
+		?.key ?? "",
 );
 
 function load(key: string): void {
 	const preset = findPreset(key);
-	if (preset) onLoad(preset.processes.map(toProcess));
+	if (preset) onLoad(presetProcesses(preset, processes.length).map(toProcess));
 }
 </script>
 

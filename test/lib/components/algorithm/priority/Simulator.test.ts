@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Simulator from "#lib/components/algorithm/priority/Simulator.svelte";
 
 const cell = (id: string, column: string): HTMLElement => {
@@ -85,12 +85,29 @@ describe("Priority Simulator", () => {
 		await fireEvent.click(screen.getByRole("combobox", { name: "Scenario" }));
 		await fireEvent.click(screen.getByRole("option", { name: "Starvation" }));
 		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
-			target: { value: "20" },
+			target: { value: "16" },
 		});
 
 		expect(
 			screen.getByRole("spinbutton", { name: "Priority for P2" }),
 		).toHaveAttribute("aria-valuenow", "20");
-		expect(cell("P2", "Waiting")).toHaveTextContent("16");
+		expect(cell("P2", "Waiting")).toHaveTextContent("12");
+	});
+
+	it("gives a new process a random priority", async () => {
+		vi.spyOn(Math, "random").mockReturnValue(0.5);
+		try {
+			render(Simulator);
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Add process" }),
+			);
+
+			expect(
+				screen.getByRole("spinbutton", { name: "Priority for P6" }),
+			).toHaveAttribute("aria-valuenow", "3");
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 });

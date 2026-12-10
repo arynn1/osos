@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
-import { findPreset, PRESETS } from "#lib/algorithms/presets.ts";
+import {
+	findPreset,
+	PRESETS,
+	type Preset,
+	presetProcesses,
+} from "#lib/algorithms/presets.ts";
 import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
 import type { Process } from "#lib/scheduling/shared/types.ts";
@@ -10,6 +15,12 @@ const withoutPriority = SAMPLE_WORKLOAD.map(({ id, arrival, burst }) => ({
 	arrival,
 	burst,
 }));
+
+const preset = (key: string): Preset => {
+	const found = findPreset(key);
+	if (!found) throw new Error(`Missing preset "${key}"`);
+	return found;
+};
 
 const setup = (processes: readonly Process[], showPriority = false) => {
 	const onLoad = vi.fn();
@@ -53,7 +64,7 @@ describe("ScenarioPicker", () => {
 		await fireEvent.click(screen.getByRole("option", { name: "Idle CPU" }));
 
 		expect(onLoad).toHaveBeenCalledWith(
-			findPreset("idle")?.processes.map(({ id, arrival, burst }) => ({
+			presetProcesses(preset("idle"), 5).map(({ id, arrival, burst }) => ({
 				id,
 				arrival,
 				burst,
@@ -67,6 +78,26 @@ describe("ScenarioPicker", () => {
 		await fireEvent.click(trigger);
 		await fireEvent.click(screen.getByRole("option", { name: "Starvation" }));
 
-		expect(onLoad).toHaveBeenCalledWith(findPreset("starvation")?.processes);
+		expect(onLoad).toHaveBeenCalledWith(
+			presetProcesses(preset("starvation"), 5),
+		);
+	});
+
+	it("recognises a preset built for the current process count", () => {
+		const { trigger } = setup(presetProcesses(preset("convoy"), 8), true);
+
+		expect(trigger).toHaveTextContent("Convoy effect");
+	});
+
+	it("loads a preset with as many processes as the table has", async () => {
+		const sevenProcesses = presetProcesses(preset("textbook"), 7);
+		const { onLoad, trigger } = setup(sevenProcesses, true);
+
+		await fireEvent.click(trigger);
+		await fireEvent.click(screen.getByRole("option", { name: "Starvation" }));
+
+		expect(onLoad).toHaveBeenCalledWith(
+			presetProcesses(preset("starvation"), 7),
+		);
 	});
 });

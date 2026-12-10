@@ -46,4 +46,20 @@ describe("SRTF Simulator", () => {
 
 		expect(cell("P3", "Completion")).not.toHaveTextContent("3");
 	});
+
+	it("shows response time apart from waiting time once a process is preempted", async () => {
+		render(Simulator);
+
+		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
+			target: { value: "14" },
+		});
+
+		expect(cell("P1", "Waiting")).toHaveTextContent("9");
+		expect(cell("P1", "Response")).toHaveTextContent("0");
+		expect(cell("P5", "Response")).toHaveTextContent("3");
+		const averages = screen.getByRole("row", { name: /^Average/ });
+		expect(within(averages).getAllByRole("cell").at(-2)).toHaveTextContent(
+			"1.00",
+		);
+	});
 });

@@ -17,7 +17,7 @@ export function processNumber(id: string): number {
 	return match ? Number(match[0]) : 0;
 }
 
-const PROCESS_COLORS = 8;
+const PROCESS_COLORS = 10;
 
 export const processColor = (id: string): string =>
 	`var(--color-process-${((processNumber(id) - 1 + PROCESS_COLORS) % PROCESS_COLORS) + 1})`;
