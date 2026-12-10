@@ -20,7 +20,7 @@ const Body = $derived(ALGORITHM_PAGES[data.algorithm.slug]);
 <HatchBand />
 
 {#if Body}
-	<Body />
+	<Body algorithm={data.algorithm.slug} />
 {:else}
 	<ComingSoon algorithm={data.algorithm} />
 {/if}

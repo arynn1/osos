@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sound } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import Compare from "#lib/components/compare/Compare.svelte";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	vi.useRealTimers();
+	vi.restoreAllMocks();
+});
 
 const resultsRow = (shortName: string): HTMLElement => {
 	const table = screen.getByRole("table", { name: "Algorithm comparison" });
@@ -253,6 +256,48 @@ describe("Compare", () => {
 		for (const cell of within(resultsRow("FCFS")).getAllByRole("cell")) {
 			expect(cell).not.toHaveAttribute("data-best");
 		}
+	});
+
+	it("exports process details and offers a copy image per timeline", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(2026, 11, 9, 1, 46, 6));
+		let exportedBlob: Blob | undefined;
+		vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+			if (blob instanceof Blob) exportedBlob = blob;
+			return "blob:gantt";
+		});
+		let downloadedFilename: string | undefined;
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+			this: HTMLAnchorElement,
+		) {
+			downloadedFilename = this.download;
+		});
+
+		render(Compare);
+		const processExport = screen
+			.getAllByRole("button", { name: "Export CSV" })
+			.find((button) => button.closest(".footer-actions"));
+		if (!processExport) throw new Error("Missing process details CSV export.");
+		expect(processExport).toBeDisabled();
+
+		await fireEvent.click(screen.getByRole("button", { name: "FCFS" }));
+		expect(processExport).toBeEnabled();
+
+		expect(screen.getAllByRole("button", { name: "Export CSV" })).toHaveLength(
+			1,
+		);
+		expect(screen.getAllByRole("button", { name: "Copy image" })).toHaveLength(
+			1,
+		);
+
+		await fireEvent.click(processExport);
+		expect(downloadedFilename).toBe(
+			"comparison-fcfs-processes-2026-12-09_01-46-06.csv",
+		);
+		if (!exportedBlob) throw new Error("Missing process details CSV data.");
+		expect(await exportedBlob.text()).toContain("Average,FCFS");
+
+		vi.useRealTimers();
 	});
 
 	it("loads a scenario into every selected algorithm and rewinds the clock", async () => {

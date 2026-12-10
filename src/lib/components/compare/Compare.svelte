@@ -8,13 +8,21 @@ import {
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
 import Intro from "#lib/components/algorithm/Intro.svelte";
+import { downloadCsv } from "#lib/components/algorithm/shared/csv.ts";
+import { exportFilename } from "#lib/components/algorithm/shared/export-filename.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
+import {
+	processDetailsCsv,
+	processDetailsFilename,
+} from "#lib/components/algorithm/shared/process-details-csv.ts";
 import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
+import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
+import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import HatchBand from "#lib/components/ui/HatchBand.svelte";
@@ -60,6 +68,21 @@ const rows = $derived(
 	compareAlgorithms(processes, { quantum, priorityPreemptive }, selected),
 );
 
+const comparisonAverages = $derived(
+	rows.flatMap(({ shortName, summary }) =>
+		summary
+			? [
+					{
+						algorithm: shortName,
+						turnaround: summary.averageTurnaround,
+						waiting: summary.averageWaiting,
+						response: summary.averageResponse,
+					},
+				]
+			: [],
+	),
+);
+
 const best = $derived(winners(rows));
 
 const playback = new Playback();
@@ -92,6 +115,51 @@ playCues(() => leadSnapshot);
 
 const shownMetric = (value: number | undefined): string =>
 	value !== undefined ? value.toFixed(2) : "—";
+
+function exportQuantum(slug: string): number | undefined {
+	if (slug === "round-robin") return quantum;
+	return undefined;
+}
+
+function ganttImage(): GanttImage {
+	return {
+		title: "Compare",
+		time: playback.tick,
+		details: [],
+		rows: rows.flatMap(({ slug, shortName, schedule }) =>
+			schedule
+				? [
+						{
+							label: shortName,
+							schedule,
+							details: ganttDetails({
+								quantum: exportQuantum(slug),
+								preemptive:
+									slug === "priority" ? priorityPreemptive : undefined,
+							}),
+						},
+					]
+				: [],
+		),
+	};
+}
+
+function ganttFilename(): string {
+	const slugs = rows.map(({ slug }) => slug).join("-");
+	return exportFilename(`comparison-${slugs}`, "gantt", "png", new Date());
+}
+
+function exportProcessesCsv(): void {
+	const exportedAt = new Date();
+	downloadCsv(
+		processDetailsFilename(
+			processes,
+			rows.map(({ shortName }) => shortName),
+			exportedAt,
+		),
+		processDetailsCsv(processes, selected.has("priority"), comparisonAverages),
+	);
+}
 </script>
 
 <Intro
@@ -199,7 +267,11 @@ const shownMetric = (value: number | undefined): string =>
 			</div>
 
 			<div class="playback-row">
-				<PlaybackControls {playback} />
+				<PlaybackControls {playback}>
+					{#snippet actions()}
+						<CopyImageButton image={ganttImage} filename={ganttFilename} />
+					{/snippet}
+				</PlaybackControls>
 			</div>
 
 			<div class="scroller">
@@ -272,7 +344,9 @@ const shownMetric = (value: number | undefined): string =>
 				showPriority={selected.has("priority")}
 				showOutcome={false}
 				time={0}
+				canExport={processes.length > 0 && rows.length > 0}
 				onChange={(next) => (processes = next)}
+				onExport={exportProcessesCsv}
 			/>
 		</section>
 	</Frame>

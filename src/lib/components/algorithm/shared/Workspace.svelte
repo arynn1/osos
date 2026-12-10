@@ -1,6 +1,9 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
+import { type AlgorithmSlug, findAlgorithm } from "#lib/algorithms/registry.ts";
+import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
+import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import { narrate } from "#lib/scheduling/shared/narrate.ts";
@@ -10,17 +13,22 @@ import type {
 	ReadyComparatorFactory,
 	Schedule,
 } from "#lib/scheduling/shared/types.ts";
+import { downloadCsv } from "./csv.ts";
+import { exportFilename } from "./export-filename.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
 import { Playback } from "./playback.svelte.ts";
+import { resultsCsv } from "./results-csv.ts";
 import ScenarioPicker from "./ScenarioPicker.svelte";
 import Stage from "./Stage.svelte";
 import { playCues } from "./sound.svelte.ts";
 import WorkloadTable from "./WorkloadTable.svelte";
 
 interface Props {
+	algorithm: AlgorithmSlug | `priority-${"preemptive" | "non-preemptive"}`;
 	processes: Process[];
 	schedule: () => Schedule;
 	hint: string;
+	quantum?: number;
 	compareReady?: ReadyComparatorFactory;
 	showPriority?: boolean;
 	control?: Snippet;
@@ -28,9 +36,11 @@ interface Props {
 }
 
 let {
+	algorithm,
 	processes,
 	schedule,
 	hint,
+	quantum,
 	compareReady,
 	showPriority = false,
 	control,
@@ -76,12 +86,47 @@ function loadScenario(next: Process[]): void {
 }
 
 playCues(() => snapshot);
+
+function exportResultsCsv(): void {
+	const currentSchedule = outcome.schedule;
+	if (!currentSchedule) return;
+
+	downloadCsv(
+		exportFilename(algorithm, "results", "csv", new Date(), quantum),
+		resultsCsv(
+			processes,
+			currentSchedule.results,
+			showPriority,
+			playback.tick,
+			snapshot?.statuses,
+		),
+	);
+}
+
+const isPriority = $derived(algorithm.startsWith("priority-"));
+const entry = $derived(findAlgorithm(isPriority ? "priority" : algorithm));
+
+function ganttImage(schedule: Schedule): GanttImage {
+	const title = entry?.name ?? algorithm;
+	return {
+		title,
+		time: playback.tick,
+		details: ganttDetails({
+			quantum,
+			preemptive: isPriority
+				? !algorithm.endsWith("non-preemptive")
+				: undefined,
+		}),
+		rows: [{ label: title, schedule, details: [] }],
+	};
+}
 </script>
 
 <div class="simulator">
 	<Frame class="workspace">
 		<section class="view" aria-label="Simulation">
 			{#if outcome.schedule && snapshot}
+				{@const schedule = outcome.schedule}
 				<p class="visually-hidden" aria-live="polite">{story}</p>
 				<Stage schedule={outcome.schedule} {snapshot} time={playback.time} />
 				<div class="timeline">
@@ -91,7 +136,15 @@ playCues(() => snapshot);
 						isLive={playback.isPlaying}
 					/>
 				</div>
-				<PlaybackControls {playback} />
+				<PlaybackControls {playback}>
+					{#snippet actions()}
+						<CopyImageButton
+							image={() => ganttImage(schedule)}
+							filename={() =>
+								exportFilename(algorithm, "gantt", "png", new Date(), quantum)}
+						/>
+					{/snippet}
+				</PlaybackControls>
 			{:else}
 				<p class="error" role="alert">{outcome.error}</p>
 			{/if}
@@ -114,7 +167,9 @@ playCues(() => snapshot);
 				statuses={snapshot?.statuses}
 				time={playback.tick}
 				{showPriority}
+				canExport={outcome.schedule !== null}
 				onChange={onProcessesChange}
+				onExport={exportResultsCsv}
 			/>
 		</section>
 	</Frame>

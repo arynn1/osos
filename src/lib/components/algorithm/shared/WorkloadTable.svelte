@@ -4,6 +4,7 @@ import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import Check from "@lucide/svelte/icons/check";
 import Clock from "@lucide/svelte/icons/clock";
 import Cpu from "@lucide/svelte/icons/cpu";
+import Download from "@lucide/svelte/icons/download";
 import FlagTriangleRight from "@lucide/svelte/icons/flag-triangle-right";
 import Hourglass from "@lucide/svelte/icons/hourglass";
 import LogIn from "@lucide/svelte/icons/log-in";
@@ -21,6 +22,8 @@ import {
 } from "#lib/algorithms/limits.ts";
 import { randomProcess } from "#lib/algorithms/random.ts";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
+import Button from "#lib/components/ui/Button.svelte";
+import { averageResults } from "#lib/scheduling/shared/metrics.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
 import Formula from "./Formula.svelte";
@@ -34,7 +37,9 @@ interface Props {
 	maxProcesses?: number;
 	showPriority?: boolean;
 	showOutcome?: boolean;
+	canExport?: boolean;
 	onChange: (next: Process[]) => void;
+	onExport?: () => void;
 }
 
 let {
@@ -45,7 +50,9 @@ let {
 	maxProcesses = MAX_PROCESSES,
 	showPriority = false,
 	showOutcome = true,
+	canExport = false,
 	onChange,
+	onExport,
 }: Props = $props();
 
 const STATUS_LABELS: Record<ProcessStatus, string> = {
@@ -72,18 +79,7 @@ const allFinished = $derived(
 	results.length > 0 && results.every((result) => result.completion <= time),
 );
 
-const average = (values: readonly number[]): number =>
-	values.reduce((sum, value) => sum + value, 0) / values.length;
-
-const averages = $derived(
-	allFinished
-		? {
-				turnaround: average(results.map((result) => result.turnaround)),
-				waiting: average(results.map((result) => result.waiting)),
-				response: average(results.map((result) => result.response)),
-			}
-		: null,
-);
+const averages = $derived(allFinished ? averageResults(results) : null);
 
 const shown = (value: number | undefined, isKnown: boolean): string =>
 	value !== undefined && isKnown ? String(value) : "—";
@@ -277,7 +273,20 @@ function add(): void {
 		<Plus size={14} aria-hidden="true" />
 		Add process
 	</button>
-	<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
+	<div class="footer-actions">
+		<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
+		{#if onExport}
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={!canExport}
+				onclick={onExport}
+			>
+				<Download size={14} aria-hidden="true" />
+				Export CSV
+			</Button>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -480,6 +489,12 @@ tr[data-status="pending"] .process {
 	gap: var(--space-4);
 	padding: var(--space-3) var(--gutter);
 	border-top: var(--hairline);
+}
+
+.footer-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
 }
 
 .add {

@@ -5,14 +5,16 @@ import Pause from "@lucide/svelte/icons/pause";
 import Play from "@lucide/svelte/icons/play";
 import Volume2 from "@lucide/svelte/icons/volume-2";
 import VolumeX from "@lucide/svelte/icons/volume-x";
+import type { Snippet } from "svelte";
 import type { Playback } from "./playback.svelte.ts";
 import { sound } from "./sound.svelte.ts";
 
 interface Props {
 	playback: Playback;
+	actions?: Snippet;
 }
 
-let { playback }: Props = $props();
+let { playback, actions }: Props = $props();
 
 $effect(() => sound.restore());
 
@@ -21,7 +23,7 @@ const fill = $derived(
 );
 </script>
 
-<div class="controls">
+<div class="controls" data-actions={actions ? "" : undefined}>
 	<button
 		type="button"
 		class="control play"
@@ -96,6 +98,10 @@ const fill = $derived(
 			<Volume2 size={16} aria-hidden="true" />
 		{/if}
 	</button>
+
+	{#if actions}
+		<div class="actions">{@render actions()}</div>
+	{/if}
 </div>
 
 <style>
@@ -107,7 +113,12 @@ const fill = $derived(
 	padding: var(--space-4) var(--gutter);
 }
 
-.steps {
+.controls[data-actions] {
+	grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+}
+
+.steps,
+.actions {
 	display: flex;
 }
 
@@ -228,6 +239,17 @@ const fill = $derived(
 
 	.mute {
 		grid-area: mute;
+	}
+
+	.controls[data-actions] {
+		grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			"scrub scrub scrub scrub clock"
+			"play actions mute . steps";
+	}
+
+	.actions {
+		grid-area: actions;
 	}
 }
 </style>

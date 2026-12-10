@@ -3,6 +3,8 @@ import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import Simulator from "#lib/components/algorithm/fcfs/Simulator.svelte";
 import { TICK_MS } from "#lib/components/algorithm/shared/playback.svelte.ts";
+import * as copy from "#lib/components/gantt/copy.ts";
+import * as image from "#lib/components/gantt/image.ts";
 
 const cell = (id: string, column: string): HTMLElement => {
 	const table = screen.getByRole("table", { name: "Processes" });
@@ -154,6 +156,35 @@ describe("Simulator", () => {
 			);
 		} finally {
 			vi.useRealTimers();
+		}
+	});
+
+	it("copies the timeline image at the current tick without moving the clock", async () => {
+		vi.useFakeTimers({
+			toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+		});
+		const svg = vi.spyOn(image, "ganttSvg");
+		vi.spyOn(copy, "renderPng").mockResolvedValue(new Blob());
+		vi.spyOn(copy, "copyImage").mockResolvedValue("copied");
+		try {
+			render(Simulator, { props: { algorithm: "fcfs" } });
+			const slider = screen.getByRole("slider", {
+				name: "Time",
+			}) as HTMLInputElement;
+
+			await fireEvent.click(screen.getByRole("button", { name: "Play" }));
+			await vi.advanceTimersByTimeAsync(TICK_MS * 3.6);
+			await tick();
+			const before = Number(slider.value);
+
+			await fireEvent.click(screen.getByRole("button", { name: "Copy image" }));
+
+			expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+			expect(Number(slider.value)).toBe(before);
+			expect(svg.mock.calls[0]?.[0].time).toBe(3);
+		} finally {
+			vi.useRealTimers();
+			vi.restoreAllMocks();
 		}
 	});
 

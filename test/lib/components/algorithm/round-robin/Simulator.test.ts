@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Simulator from "#lib/components/algorithm/round-robin/Simulator.svelte";
 
 const cell = (id: string, column: string): HTMLElement => {
@@ -74,5 +74,40 @@ describe("Round Robin Simulator", () => {
 				.getAllByRole("listitem")
 				.map((item) => item.textContent?.match(/P\d/)?.[0]),
 		).toEqual(["P1", "P4", "P5", "P2"]);
+	});
+
+	it("exports the process table results with the quantum in the filename", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(2026, 11, 9, 1, 46, 6));
+		let exported: Blob | undefined;
+		vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+			if (blob instanceof Blob) exported = blob;
+			return "blob:results";
+		});
+		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+		let filename: string | undefined;
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+			this: HTMLAnchorElement,
+		) {
+			filename = this.download;
+		});
+		try {
+			render(Simulator, { props: { algorithm: "round-robin" } });
+			await seek("4");
+
+			const resultsExport = screen
+				.getAllByRole("button", { name: "Export CSV" })
+				.find((button) => button.closest(".footer-actions"));
+			if (!resultsExport) throw new Error("Missing results CSV export.");
+			await fireEvent.click(resultsExport);
+
+			expect(filename).toBe("round-robin-q2-results-2026-12-09_01-46-06.csv");
+			expect(await exported?.text()).toMatch(
+				/^Current time,4\nProcess,Arrival,Burst,Status,/,
+			);
+		} finally {
+			vi.useRealTimers();
+			vi.restoreAllMocks();
+		}
 	});
 });
