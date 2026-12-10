@@ -26,7 +26,7 @@ All values live in `src/lib/styles/tokens.css`. Never hard-code a colour in a co
 | Hairlines                                    | `--color-line` (`--hairline` is the full border); `--color-line-strong` for controls |
 | Hover fill                                   | `--color-tint`; `--color-accent-wash` on accent-bordered cells                       |
 | Accent                                       | `--color-accent` with `--color-on-accent` text                                       |
-| Process bars, chips, dots                    | `--color-process-1` … `-8`, text `--color-on-process`                                |
+| Process bars, chips, dots                    | `--color-process-1` … `-10`, text `--color-on-process`                               |
 | Idle time                                    | `--color-idle` with the hatch                                                        |
 
 - **The accent means "now" or "go".** The primary button, the running process, the playhead, the scrubber fill, hover and focus borders, brand eyebrows. Never decoration.

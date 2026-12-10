@@ -107,7 +107,7 @@ describe("Compare", () => {
 		).not.toHaveTextContent("7.40");
 	});
 
-	it("adds and removes processes, capped at 8", async () => {
+	it("adds and removes processes, capped at 10", async () => {
 		render(Compare);
 
 		expect(
@@ -115,18 +115,18 @@ describe("Compare", () => {
 		).toHaveLength(5);
 
 		const add = screen.getByRole("button", { name: "Add process" });
-		for (let i = 0; i < 3; i++) await fireEvent.click(add);
+		for (let i = 0; i < 5; i++) await fireEvent.click(add);
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
-		).toHaveLength(8);
+		).toHaveLength(10);
 		expect(add).toBeDisabled();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Remove P1" }));
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
-		).toHaveLength(7);
+		).toHaveLength(9);
 	});
 
 	it("clears every selection and returns to the empty state", async () => {

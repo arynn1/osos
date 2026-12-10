@@ -15,6 +15,7 @@ interface Props {
 let { schedule, snapshot, time }: Props = $props();
 
 const MOVE_MS = 450;
+const CROWDED_AT = 8;
 
 const prefersReducedMotion = (): boolean =>
 	typeof window !== "undefined" &&
@@ -58,7 +59,10 @@ const burst = $derived(
 );
 </script>
 
-<div class="stage">
+<div
+	class="stage"
+	data-crowded={schedule.results.length > CROWDED_AT || undefined}
+>
 	<section class="lane arriving" aria-label="Arriving">
 		<h3 class="eyebrow tone-muted lane-title">Arriving</h3>
 		<ol class="chips">
@@ -368,6 +372,12 @@ const burst = $derived(
 	background: var(--color-accent);
 	transform: scaleX(var(--fill));
 	transform-origin: left;
+}
+
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1279px) {
+	.stage[data-crowded] {
+		--_area: calc(3 * var(--_row) + 2 * var(--space-2));
+	}
 }
 
 @media (max-width: 479px) {
