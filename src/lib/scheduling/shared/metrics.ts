@@ -40,3 +40,39 @@ export function summarize({ segments, results }: Schedule): ScheduleSummary {
 		throughput: makespan === 0 ? 0 : results.length / makespan,
 	};
 }
+
+export interface ProgressSummary {
+	done: number;
+	total: number;
+	averageTurnaround?: number;
+	averageWaiting?: number;
+	averageResponse?: number;
+	utilization?: number;
+}
+
+export function summarizeAt(
+	{ segments, results }: Schedule,
+	time: number,
+): ProgressSummary {
+	const finished = results.filter(({ completion }) => completion <= time);
+	const started = results.filter(({ start }) => start <= time);
+	const busy = segments.reduce(
+		(sum, segment) =>
+			segment.kind === "run" && segment.start < time
+				? sum + Math.min(segment.end, time) - segment.start
+				: sum,
+		0,
+	);
+	const finishedAverages = averageResults(finished);
+
+	return {
+		done: finished.length,
+		total: results.length,
+		averageTurnaround:
+			finished.length > 0 ? finishedAverages.turnaround : undefined,
+		averageWaiting: finished.length > 0 ? finishedAverages.waiting : undefined,
+		averageResponse:
+			started.length > 0 ? averageResults(started).response : undefined,
+		utilization: time > 0 ? busy / time : undefined,
+	};
+}

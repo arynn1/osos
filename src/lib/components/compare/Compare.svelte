@@ -5,6 +5,7 @@ import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
 	ALGORITHMS,
+	findAlgorithm,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
@@ -24,6 +25,8 @@ import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
+import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
+import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
@@ -121,6 +124,19 @@ const shownMetric = (value: number | undefined): string =>
 function exportQuantum(slug: string): number | undefined {
 	if (slug === "round-robin") return quantum;
 	return undefined;
+}
+
+function ganttImage(slug: string, schedule: Schedule): GanttImage {
+	const entry = findAlgorithm(slug);
+	return {
+		schedule,
+		time: playback.tick,
+		title: entry?.name ?? slug,
+		details: ganttDetails({
+			quantum: exportQuantum(slug),
+			preemptive: slug === "priority" ? priorityPreemptive : undefined,
+		}),
+	};
 }
 
 let printingSlug = $state<string | null>(null);
@@ -249,6 +265,17 @@ function exportProcessesCsv(): void {
 							{@const schedule = row.schedule}
 							<div class="timeline-chart">
 								<div class="timeline-export">
+									<CopyImageButton
+										image={() => ganttImage(row.slug, schedule)}
+										filename={() =>
+											exportFilename(
+												row.slug,
+												"gantt",
+												"png",
+												new Date(),
+												exportQuantum(row.slug),
+											)}
+									/>
 									<Button
 										variant="outline"
 										size="sm"

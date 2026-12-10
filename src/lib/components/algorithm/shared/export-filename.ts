@@ -1,7 +1,7 @@
 export function exportFilename(
 	algorithm: string,
 	kind: "results" | "gantt" | "processes",
-	extension: "csv" | "pdf",
+	extension: "csv" | "pdf" | "png",
 	exportedAt = new Date(),
 	quantum?: number,
 ): string {

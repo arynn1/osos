@@ -2,7 +2,9 @@
 import Download from "@lucide/svelte/icons/download";
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
-import type { AlgorithmSlug } from "#lib/algorithms/registry.ts";
+import { type AlgorithmSlug, findAlgorithm } from "#lib/algorithms/registry.ts";
+import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
+import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
@@ -126,16 +128,39 @@ function exportResultsCsv(): void {
 		),
 	);
 }
+
+const isPriority = $derived(algorithm.startsWith("priority-"));
+const entry = $derived(findAlgorithm(isPriority ? "priority" : algorithm));
+
+function ganttImage(schedule: Schedule): GanttImage {
+	return {
+		schedule,
+		time: playback.tick,
+		title: entry?.name ?? algorithm,
+		details: ganttDetails({
+			quantum,
+			preemptive: isPriority
+				? !algorithm.endsWith("non-preemptive")
+				: undefined,
+		}),
+	};
+}
 </script>
 
 <div class="simulator">
 	<Frame class="workspace">
 		<section class="view" aria-label="Simulation">
 			{#if outcome.schedule && snapshot}
+				{@const schedule = outcome.schedule}
 				<p class="visually-hidden" aria-live="polite">{story}</p>
 				<Stage schedule={outcome.schedule} {snapshot} time={playback.time} />
 				<div class="timeline">
 					<div class="timeline-export">
+						<CopyImageButton
+							image={() => ganttImage(schedule)}
+							filename={() =>
+								exportFilename(algorithm, "gantt", "png", new Date(), quantum)}
+						/>
 						<Button variant="outline" size="sm" onclick={exportGanttCsv}>
 							<Download size={14} aria-hidden="true" />
 							Export CSV

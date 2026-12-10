@@ -17,10 +17,13 @@ export function processNumber(id: string): number {
 	return match ? Number(match[0]) : 0;
 }
 
-const PROCESS_COLORS = 10;
+export const PROCESS_COLORS = 10;
+
+export const processColorIndex = (id: string): number =>
+	((processNumber(id) - 1 + PROCESS_COLORS) % PROCESS_COLORS) + 1;
 
 export const processColor = (id: string): string =>
-	`var(--color-process-${((processNumber(id) - 1 + PROCESS_COLORS) % PROCESS_COLORS) + 1})`;
+	`var(--color-process-${processColorIndex(id)})`;
 
 export function computeMetrics(
 	segments: readonly Segment[],
