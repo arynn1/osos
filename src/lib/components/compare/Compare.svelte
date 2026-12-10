@@ -2,20 +2,19 @@
 import Check from "@lucide/svelte/icons/check";
 import Download from "@lucide/svelte/icons/download";
 import X from "@lucide/svelte/icons/x";
-import { tick, untrack } from "svelte";
+import { untrack } from "svelte";
 import {
 	ALGORITHMS,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
 import Intro from "#lib/components/algorithm/Intro.svelte";
-import {
-	ganttCsv,
-	ganttCsvFilename,
-} from "#lib/components/algorithm/shared/gantt-csv.ts";
-import { ganttFilename } from "#lib/components/algorithm/shared/gantt-export.ts";
+import { downloadCsv } from "#lib/components/algorithm/shared/csv.ts";
+import { exportFilename } from "#lib/components/algorithm/shared/export-filename.ts";
+import { ganttCsv } from "#lib/components/algorithm/shared/gantt-csv.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
+import { printGantt } from "#lib/components/algorithm/shared/print-gantt.ts";
 import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
@@ -120,51 +119,24 @@ function exportQuantum(slug: string): number | undefined {
 	return undefined;
 }
 
+let printingSlug = $state<string | null>(null);
+
 async function exportGanttPdf(slug: string): Promise<void> {
 	playback.seek(Math.round(playback.time));
-	await tick();
-
-	const previousTitle = document.title;
-	const target = document.querySelector(
-		`[data-gantt-row="${slug}"] [data-gantt-chart]`,
+	await printGantt(
+		exportFilename(slug, "gantt", "pdf", new Date(), exportQuantum(slug)),
+		(isPrinting) => {
+			printingSlug = isPrinting ? slug : null;
+		},
 	);
-	const cleanup = (): void => {
-		document.title = previousTitle;
-		delete document.body.dataset.ganttExport;
-		delete document.body.dataset.ganttExportRow;
-		if (target instanceof HTMLElement) delete target.dataset.ganttExport;
-		window.removeEventListener("afterprint", cleanup);
-	};
-
-	document.title = ganttFilename(slug, new Date(), exportQuantum(slug)).replace(
-		/\.pdf$/,
-		"",
-	);
-	document.body.dataset.ganttExport = "true";
-	document.body.dataset.ganttExportRow = slug;
-	if (target instanceof HTMLElement) target.dataset.ganttExport = "true";
-	window.addEventListener("afterprint", cleanup, { once: true });
-
-	try {
-		window.print();
-	} catch (error) {
-		cleanup();
-		throw error;
-	}
 }
 
 function exportGanttCsv(slug: string, schedule: Schedule): void {
 	playback.seek(Math.round(playback.time));
-	const url = URL.createObjectURL(
-		new Blob([ganttCsv(schedule, playback.time)], {
-			type: "text/csv;charset=utf-8",
-		}),
+	downloadCsv(
+		exportFilename(slug, "gantt", "csv", new Date(), exportQuantum(slug)),
+		ganttCsv(schedule, playback.time),
 	);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = ganttCsvFilename(slug, new Date(), exportQuantum(slug));
-	link.click();
-	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 </script>
 
@@ -257,7 +229,7 @@ function exportGanttCsv(slug: string, schedule: Schedule): void {
 		{:else}
 			<div class="timelines">
 				{#each rows as row (row.slug)}
-					<div class="timeline-row" data-gantt-row={row.slug}>
+					<div class="timeline-row">
 						<span class="timeline-label">{row.shortName}</span>
 						{#if row.schedule}
 							{@const schedule = row.schedule}
@@ -284,7 +256,7 @@ function exportGanttCsv(slug: string, schedule: Schedule): void {
 									schedule={row.schedule}
 									time={playback.time}
 									isLive={playback.isPlaying}
-									exportTarget
+									isPrinting={printingSlug === row.slug}
 								/>
 							</div>
 						{:else}
@@ -636,24 +608,5 @@ tbody tr {
 
 .best :global(svg) {
 	color: var(--color-accent);
-}
-
-@media print {
-	:global(body[data-gantt-export] *) {
-		visibility: hidden;
-	}
-
-	:global(body[data-gantt-export] [data-gantt-export]),
-	:global(body[data-gantt-export] [data-gantt-export] *) {
-		visibility: visible;
-	}
-
-	:global(body[data-gantt-export] [data-gantt-export]) {
-		position: fixed;
-		inset: 15mm 15mm auto;
-		width: auto;
-		height: auto;
-		margin: 0;
-	}
 }
 </style>

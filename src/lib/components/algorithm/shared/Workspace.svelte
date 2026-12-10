@@ -1,7 +1,7 @@
 <script lang="ts">
 import Download from "@lucide/svelte/icons/download";
 import type { Snippet } from "svelte";
-import { tick, untrack } from "svelte";
+import { untrack } from "svelte";
 import type { AlgorithmSlug } from "#lib/algorithms/registry.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
 import Button from "#lib/components/ui/Button.svelte";
@@ -13,10 +13,12 @@ import type {
 	ReadyComparatorFactory,
 	Schedule,
 } from "#lib/scheduling/shared/types.ts";
-import { ganttCsv, ganttCsvFilename } from "./gantt-csv.ts";
-import { ganttFilename } from "./gantt-export.ts";
+import { downloadCsv } from "./csv.ts";
+import { exportFilename } from "./export-filename.ts";
+import { ganttCsv } from "./gantt-csv.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
 import { Playback } from "./playback.svelte.ts";
+import { printGantt } from "./print-gantt.ts";
 import ScenarioPicker from "./ScenarioPicker.svelte";
 import Stage from "./Stage.svelte";
 import { playCues } from "./sound.svelte.ts";
@@ -86,30 +88,16 @@ function loadScenario(next: Process[]): void {
 
 playCues(() => snapshot);
 
+let isPrinting = $state(false);
+
 async function exportGanttPdf(): Promise<void> {
 	playback.seek(Math.round(playback.time));
-	await tick();
-
-	const previousTitle = document.title;
-	const cleanup = (): void => {
-		document.title = previousTitle;
-		delete document.body.dataset.ganttExport;
-		window.removeEventListener("afterprint", cleanup);
-	};
-
-	document.title = ganttFilename(algorithm, new Date(), quantum).replace(
-		/\.pdf$/,
-		"",
+	await printGantt(
+		exportFilename(algorithm, "gantt", "pdf", new Date(), quantum),
+		(next) => {
+			isPrinting = next;
+		},
 	);
-	document.body.dataset.ganttExport = "true";
-	window.addEventListener("afterprint", cleanup, { once: true });
-
-	try {
-		window.print();
-	} catch (error) {
-		cleanup();
-		throw error;
-	}
 }
 
 function exportGanttCsv(): void {
@@ -118,16 +106,10 @@ function exportGanttCsv(): void {
 		throw new Error("Cannot export the Gantt chart without a schedule.");
 
 	playback.seek(Math.round(playback.time));
-	const url = URL.createObjectURL(
-		new Blob([ganttCsv(currentSchedule, playback.time)], {
-			type: "text/csv;charset=utf-8",
-		}),
+	downloadCsv(
+		exportFilename(algorithm, "gantt", "csv", new Date(), quantum),
+		ganttCsv(currentSchedule, playback.time),
 	);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = ganttCsvFilename(algorithm, new Date(), quantum);
-	link.click();
-	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 </script>
 
@@ -152,7 +134,7 @@ function exportGanttCsv(): void {
 						schedule={outcome.schedule}
 						time={playback.time}
 						isLive={playback.isPlaying}
-						exportTarget
+						{isPrinting}
 					/>
 				</div>
 				<PlaybackControls {playback} />
@@ -280,27 +262,5 @@ function exportGanttCsv(): void {
 .error {
 	padding: var(--space-10) var(--gutter);
 	color: var(--color-danger);
-}
-
-@media print {
-	:global(body[data-gantt-export] *) {
-		visibility: hidden;
-	}
-
-	:global(body[data-gantt-export] [data-gantt-chart]),
-	:global(body[data-gantt-export] [data-gantt-chart] *) {
-		visibility: visible;
-	}
-
-	:global(body[data-gantt-export] [data-gantt-chart]) {
-		position: fixed;
-		inset: 15mm 15mm auto;
-		width: auto;
-		height: auto;
-		margin: 0;
-		align-content: start;
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-	}
 }
 </style>

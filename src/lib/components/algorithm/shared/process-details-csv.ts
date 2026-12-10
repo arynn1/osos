@@ -1,10 +1,6 @@
 import type { Process } from "#lib/scheduling/shared/types.ts";
+import { type CsvRow, toCsv } from "./csv.ts";
 import { exportFilename } from "./export-filename.ts";
-
-const csvField = (value: string | number): string => {
-	const text = String(value);
-	return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
 
 export interface ProcessDetailsAverage {
 	algorithm: string;
@@ -31,7 +27,7 @@ export function processDetailsCsv(
 		"Average Waiting",
 		"Average Response",
 	];
-	const rows = processes.map((process) => [
+	const rows: CsvRow[] = processes.map((process) => [
 		"Process",
 		process.id,
 		process.arrival,
@@ -54,7 +50,7 @@ export function processDetailsCsv(
 		]),
 	);
 
-	return [fields, ...rows].map((row) => row.map(csvField).join(",")).join("\n");
+	return toCsv([fields, ...rows]);
 }
 
 export function processDetailsFilename(

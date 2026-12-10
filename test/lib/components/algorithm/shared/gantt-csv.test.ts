@@ -1,24 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	ganttCsv,
-	ganttCsvFilename,
-} from "#lib/components/algorithm/shared/gantt-csv.ts";
-import { ganttFilename } from "#lib/components/algorithm/shared/gantt-export.ts";
+import { ganttCsv } from "#lib/components/algorithm/shared/gantt-csv.ts";
 import type { Schedule } from "#lib/scheduling/shared/types.ts";
-
-describe("ganttFilename", () => {
-	it("uses the CSV export timestamp format", () => {
-		expect(ganttFilename("fcfs", new Date(2026, 11, 9, 1, 46, 6))).toBe(
-			"fcfs-gantt-2026-12-09_01-46-06.pdf",
-		);
-	});
-
-	it("includes the Round Robin quantum", () => {
-		expect(
-			ganttFilename("round-robin", new Date(2026, 11, 9, 1, 46, 6), 2),
-		).toBe("round-robin-q2-gantt-2026-12-09_01-46-06.pdf");
-	});
-});
 
 describe("ganttCsv", () => {
 	it("lays out segments horizontally and records the current playback time", () => {
@@ -47,12 +29,6 @@ describe("ganttCsv", () => {
 
 		expect(ganttCsv(schedule, 0.5)).toBe(
 			'Current time,0.5\nTime,0-1\nProcess,"P,""1"""\nDuration,1\nProgress,50%',
-		);
-	});
-
-	it("uses the CSV timestamp filename format", () => {
-		expect(ganttCsvFilename("fcfs", new Date(2026, 11, 9, 1, 46, 6))).toBe(
-			"fcfs-gantt-2026-12-09_01-46-06.csv",
 		);
 	});
 });

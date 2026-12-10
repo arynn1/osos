@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	resultsCsv,
-	resultsFilename,
-} from "#lib/components/algorithm/shared/results-csv.ts";
+import { resultsCsv } from "#lib/components/algorithm/shared/results-csv.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
 
 const processes: Process[] = [
@@ -86,23 +83,6 @@ describe("resultsCsv", () => {
 	it("rejects results missing a scheduled process", () => {
 		expect(() => resultsCsv(processes, results.slice(0, 1), false, 5)).toThrow(
 			"Cannot export results without every scheduled process.",
-		);
-	});
-
-	it("names exports with the algorithm and local export date and time", () => {
-		expect(
-			resultsFilename("round-robin", new Date(2026, 11, 9, 1, 46, 6)),
-		).toBe("round-robin-results-2026-12-09_01-46-06.csv");
-	});
-
-	it("includes the Round Robin quantum when provided", () => {
-		const exportedAt = new Date(2026, 11, 9, 1, 46, 6);
-
-		expect(resultsFilename("round-robin", exportedAt, 2)).toBe(
-			"round-robin-q2-results-2026-12-09_01-46-06.csv",
-		);
-		expect(resultsFilename("round-robin", exportedAt, 0)).toBe(
-			"round-robin-q0-results-2026-12-09_01-46-06.csv",
 		);
 	});
 });

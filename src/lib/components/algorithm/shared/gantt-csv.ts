@@ -1,10 +1,5 @@
 import type { Schedule } from "#lib/scheduling/shared/types.ts";
-import { exportFilename } from "./export-filename.ts";
-
-const csvField = (value: string | number): string => {
-	const text = String(value);
-	return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
+import { toCsv } from "./csv.ts";
 
 export function ganttCsv(schedule: Schedule, currentTime: number): string {
 	const times = schedule.segments.map(
@@ -34,13 +29,5 @@ export function ganttCsv(schedule: Schedule, currentTime: number): string {
 		["Progress", ...progress],
 	];
 
-	return rows.map((row) => row.map(csvField).join(",")).join("\n");
-}
-
-export function ganttCsvFilename(
-	algorithm: string,
-	exportedAt = new Date(),
-	quantum?: number,
-): string {
-	return exportFilename(algorithm, "gantt", "csv", exportedAt, quantum);
+	return toCsv(rows);
 }

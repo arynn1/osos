@@ -1,7 +1,7 @@
 import { averageResults } from "#lib/scheduling/shared/metrics.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
-import { exportFilename } from "./export-filename.ts";
+import { type CsvRow, toCsv } from "./csv.ts";
 
 export function resultsCsv(
 	processes: readonly Process[],
@@ -26,7 +26,7 @@ export function resultsCsv(
 		"Waiting",
 		"Response",
 	];
-	const rows = processes.map((process) => {
+	const rows: CsvRow[] = processes.map((process) => {
 		const result = resultsById.get(process.id);
 		if (!result)
 			throw new Error(
@@ -65,15 +65,5 @@ export function resultsCsv(
 		]);
 	}
 
-	return [["Current time", currentTime], fields, ...rows]
-		.map((row) => row.join(","))
-		.join("\n");
-}
-
-export function resultsFilename(
-	algorithm: string,
-	exportedAt = new Date(),
-	quantum?: number,
-): string {
-	return exportFilename(algorithm, "results", "csv", exportedAt, quantum);
+	return toCsv([["Current time", currentTime], fields, ...rows]);
 }

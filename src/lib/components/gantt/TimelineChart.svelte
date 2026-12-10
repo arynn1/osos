@@ -6,10 +6,10 @@ interface Props {
 	schedule: Schedule;
 	time?: number;
 	isLive?: boolean;
-	exportTarget?: boolean;
+	isPrinting?: boolean;
 }
 
-let { schedule, time, isLive = false, exportTarget = false }: Props = $props();
+let { schedule, time, isLive = false, isPrinting = false }: Props = $props();
 
 const total = $derived(schedule.segments.at(-1)?.end ?? 0);
 const now = $derived(time ?? total);
@@ -34,7 +34,7 @@ const progress = (start: number, end: number): number =>
 <figure
 	class="timeline"
 	data-live={isLive || undefined}
-	data-gantt-chart={exportTarget || undefined}
+	data-printing={isPrinting || undefined}
 >
 	<div class="plot">
 		{#if isPlaying}
@@ -273,6 +273,26 @@ const progress = (start: number, end: number): number =>
 }
 
 @media print {
+	:global(body[data-gantt-print] *) {
+		visibility: hidden;
+	}
+
+	.timeline[data-printing],
+	.timeline[data-printing] * {
+		visibility: visible;
+	}
+
+	.timeline[data-printing] {
+		position: fixed;
+		inset: 15mm 15mm auto;
+		width: auto;
+		height: auto;
+		margin: 0;
+		align-content: start;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
 	.export-caption {
 		display: block;
 		padding-block-start: var(--space-2);
