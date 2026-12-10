@@ -13,6 +13,12 @@ import Plus from "@lucide/svelte/icons/plus";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Timer from "@lucide/svelte/icons/timer";
 import X from "@lucide/svelte/icons/x";
+import {
+	MAX_ARRIVAL,
+	MAX_BURST,
+	MAX_PRIORITY,
+	MAX_PROCESSES,
+} from "#lib/algorithms/limits.ts";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
 import Button from "#lib/components/ui/Button.svelte";
 import { averageResults } from "#lib/scheduling/shared/metrics.ts";
@@ -31,6 +37,7 @@ interface Props {
 	time: number;
 	maxProcesses?: number;
 	showPriority?: boolean;
+	showOutcome?: boolean;
 	onChange: (next: Process[]) => void;
 }
 
@@ -41,8 +48,9 @@ let {
 	results = [],
 	statuses,
 	time,
-	maxProcesses = 8,
+	maxProcesses = MAX_PROCESSES,
 	showPriority = false,
+	showOutcome = true,
 	onChange,
 }: Props = $props();
 
@@ -61,10 +69,6 @@ const STATUS_ICONS: Record<ProcessStatus, typeof Clock> = {
 };
 
 type Field = "arrival" | "burst" | "priority";
-
-const MAX_ARRIVAL = 30;
-const MAX_BURST = 20;
-const MAX_PRIORITY = 20;
 
 const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
@@ -133,7 +137,11 @@ function exportCsv(): void {
 {/snippet}
 
 <div class="scroller">
-	<table class="table" data-priority={showPriority || undefined}>
+	<table
+		class="table"
+		data-priority={showPriority || undefined}
+		data-outcome={showOutcome || undefined}
+	>
 		<caption class="visually-hidden">
 			Processes
 		</caption>
@@ -144,9 +152,11 @@ function exportCsv(): void {
 			{#if showPriority}
 				<col class="col-input">
 			{/if}
-			<col class="col-status">
-			<col class="col-output" span="2">
-			<col class="col-metric" span="2">
+			{#if showOutcome}
+				<col class="col-status">
+				<col class="col-output" span="2">
+				<col class="col-metric" span="2">
+			{/if}
 			<col class="col-action">
 		</colgroup>
 		<thead>
@@ -159,17 +169,19 @@ function exportCsv(): void {
 						{@render heading(ArrowUpDown, "Priority")}
 					</th>
 				{/if}
-				<th scope="col">{@render heading(Activity, "Status")}</th>
-				<th scope="col" class="output">{@render heading(Play, "Start")}</th>
-				<th scope="col">
-					{@render heading(FlagTriangleRight, "Completion")}
-				</th>
-				<th scope="col" class="explained">
-					{@render heading(Repeat, "Turnaround", "Completion − Arrival")}
-				</th>
-				<th scope="col" class="explained">
-					{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
-				</th>
+				{#if showOutcome}
+					<th scope="col">{@render heading(Activity, "Status")}</th>
+					<th scope="col" class="output">{@render heading(Play, "Start")}</th>
+					<th scope="col">
+						{@render heading(FlagTriangleRight, "Completion")}
+					</th>
+					<th scope="col" class="explained">
+						{@render heading(Repeat, "Turnaround", "Completion − Arrival")}
+					</th>
+					<th scope="col" class="explained">
+						{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
+					</th>
+				{/if}
 				<th scope="col"><span class="visually-hidden">Remove</span></th>
 			</tr>
 		</thead>
@@ -215,21 +227,23 @@ function exportCsv(): void {
 							/>
 						</td>
 					{/if}
-					<td>
-						{#if status}
-							{@const Icon = STATUS_ICONS[status]}
-							<span class="badge" data-status={status}>
-								<Icon size={12} strokeWidth={2} aria-hidden="true" />
-								{STATUS_LABELS[status]}
-							</span>
-						{:else}
-							—
-						{/if}
-					</td>
-					<td class="numeric output">{shown(result?.start, started)}</td>
-					<td class="numeric">{shown(result?.completion, finished)}</td>
-					<td class="numeric">{shown(result?.turnaround, finished)}</td>
-					<td class="numeric strong">{shown(result?.waiting, started)}</td>
+					{#if showOutcome}
+						<td>
+							{#if status}
+								{@const Icon = STATUS_ICONS[status]}
+								<span class="badge" data-status={status}>
+									<Icon size={12} strokeWidth={2} aria-hidden="true" />
+									{STATUS_LABELS[status]}
+								</span>
+							{:else}
+								—
+							{/if}
+						</td>
+						<td class="numeric output">{shown(result?.start, started)}</td>
+						<td class="numeric">{shown(result?.completion, finished)}</td>
+						<td class="numeric">{shown(result?.turnaround, finished)}</td>
+						<td class="numeric strong">{shown(result?.waiting, started)}</td>
+					{/if}
 					<td class="actions">
 						<button
 							type="button"
@@ -244,22 +258,24 @@ function exportCsv(): void {
 				</tr>
 			{/each}
 		</tbody>
-		<tfoot>
-			<tr class="summary">
-				<td class="label">Average</td>
-				<td class="input"></td>
-				<td class="input"></td>
-				{#if showPriority}
+		{#if showOutcome}
+			<tfoot>
+				<tr class="summary">
+					<td class="label">Average</td>
 					<td class="input"></td>
-				{/if}
-				<td></td>
-				<td class="numeric output">—</td>
-				<td class="numeric">—</td>
-				<td class="numeric">{shownAverage(averages?.turnaround)}</td>
-				<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
-				<td></td>
-			</tr>
-		</tfoot>
+					<td class="input"></td>
+					{#if showPriority}
+						<td class="input"></td>
+					{/if}
+					<td></td>
+					<td class="numeric output">—</td>
+					<td class="numeric">—</td>
+					<td class="numeric">{shownAverage(averages?.turnaround)}</td>
+					<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
+					<td></td>
+				</tr>
+			</tfoot>
+		{/if}
 	</table>
 </div>
 
@@ -305,6 +321,14 @@ function exportCsv(): void {
 
 .table[data-priority] {
 	min-width: calc(2 * var(--gutter) + 70.75rem);
+}
+
+.table:not([data-outcome]) {
+	min-width: calc(2 * var(--gutter) + 25rem);
+}
+
+.table:not([data-outcome])[data-priority] {
+	min-width: calc(2 * var(--gutter) + 32.75rem);
 }
 
 .col-process {
