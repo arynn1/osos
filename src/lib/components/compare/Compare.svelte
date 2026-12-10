@@ -1,6 +1,5 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
-import Download from "@lucide/svelte/icons/download";
 import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
@@ -12,10 +11,8 @@ import {
 import Intro from "#lib/components/algorithm/Intro.svelte";
 import { downloadCsv } from "#lib/components/algorithm/shared/csv.ts";
 import { exportFilename } from "#lib/components/algorithm/shared/export-filename.ts";
-import { ganttCsv } from "#lib/components/algorithm/shared/gantt-csv.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
-import { printGantt } from "#lib/components/algorithm/shared/print-gantt.ts";
 import {
 	processDetailsCsv,
 	processDetailsFilename,
@@ -28,7 +25,6 @@ import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte
 import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
 import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
-import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import HatchBand from "#lib/components/ui/HatchBand.svelte";
 import {
@@ -137,24 +133,6 @@ function ganttImage(slug: string, schedule: Schedule): GanttImage {
 			preemptive: slug === "priority" ? priorityPreemptive : undefined,
 		}),
 	};
-}
-
-let printingSlug = $state<string | null>(null);
-
-async function exportGanttPdf(slug: string): Promise<void> {
-	await printGantt(
-		exportFilename(slug, "gantt", "pdf", new Date(), exportQuantum(slug)),
-		(isPrinting) => {
-			printingSlug = isPrinting ? slug : null;
-		},
-	);
-}
-
-function exportGanttCsv(slug: string, schedule: Schedule): void {
-	downloadCsv(
-		exportFilename(slug, "gantt", "csv", new Date(), exportQuantum(slug)),
-		ganttCsv(schedule, playback.tick),
-	);
 }
 
 function exportProcessesCsv(): void {
@@ -276,30 +254,11 @@ function exportProcessesCsv(): void {
 												exportQuantum(row.slug),
 											)}
 									/>
-									<Button
-										variant="outline"
-										size="sm"
-										onclick={() => exportGanttCsv(row.slug, schedule)}
-									>
-										<Download size={14} aria-hidden="true" />
-										Export CSV
-									</Button>
-									<Button
-										variant="outline"
-										size="sm"
-										onclick={() => exportGanttPdf(row.slug)}
-									>
-										<Download size={14} aria-hidden="true" />
-										Export PDF
-									</Button>
 								</div>
 								<TimelineChart
 									schedule={row.schedule}
-									time={printingSlug === row.slug
-										? playback.tick
-										: playback.time}
+									time={playback.time}
 									isLive={playback.isPlaying}
-									isPrinting={printingSlug === row.slug}
 								/>
 							</div>
 						{:else}

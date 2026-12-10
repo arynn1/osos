@@ -1,12 +1,10 @@
 <script lang="ts">
-import Download from "@lucide/svelte/icons/download";
 import type { Snippet } from "svelte";
 import { untrack } from "svelte";
 import { type AlgorithmSlug, findAlgorithm } from "#lib/algorithms/registry.ts";
 import CopyImageButton from "#lib/components/gantt/CopyImageButton.svelte";
 import { type GanttImage, ganttDetails } from "#lib/components/gantt/image.ts";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
-import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import { narrate } from "#lib/scheduling/shared/narrate.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
@@ -17,10 +15,8 @@ import type {
 } from "#lib/scheduling/shared/types.ts";
 import { downloadCsv } from "./csv.ts";
 import { exportFilename } from "./export-filename.ts";
-import { ganttCsv } from "./gantt-csv.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
 import { Playback } from "./playback.svelte.ts";
-import { printGantt } from "./print-gantt.ts";
 import { resultsCsv } from "./results-csv.ts";
 import ScenarioPicker from "./ScenarioPicker.svelte";
 import Stage from "./Stage.svelte";
@@ -91,28 +87,6 @@ function loadScenario(next: Process[]): void {
 
 playCues(() => snapshot);
 
-let isPrinting = $state(false);
-
-async function exportGanttPdf(): Promise<void> {
-	await printGantt(
-		exportFilename(algorithm, "gantt", "pdf", new Date(), quantum),
-		(next) => {
-			isPrinting = next;
-		},
-	);
-}
-
-function exportGanttCsv(): void {
-	const currentSchedule = outcome.schedule;
-	if (!currentSchedule)
-		throw new Error("Cannot export the Gantt chart without a schedule.");
-
-	downloadCsv(
-		exportFilename(algorithm, "gantt", "csv", new Date(), quantum),
-		ganttCsv(currentSchedule, playback.tick),
-	);
-}
-
 function exportResultsCsv(): void {
 	const currentSchedule = outcome.schedule;
 	if (!currentSchedule) return;
@@ -161,20 +135,11 @@ function ganttImage(schedule: Schedule): GanttImage {
 							filename={() =>
 								exportFilename(algorithm, "gantt", "png", new Date(), quantum)}
 						/>
-						<Button variant="outline" size="sm" onclick={exportGanttCsv}>
-							<Download size={14} aria-hidden="true" />
-							Export CSV
-						</Button>
-						<Button variant="outline" size="sm" onclick={exportGanttPdf}>
-							<Download size={14} aria-hidden="true" />
-							Export PDF
-						</Button>
 					</div>
 					<TimelineChart
 						schedule={outcome.schedule}
-						time={isPrinting ? playback.tick : playback.time}
+						time={playback.time}
 						isLive={playback.isPlaying}
-						{isPrinting}
 					/>
 				</div>
 				<PlaybackControls {playback} />

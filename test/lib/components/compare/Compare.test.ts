@@ -258,7 +258,7 @@ describe("Compare", () => {
 		}
 	});
 
-	it("exports the selected timeline like the simulator pages", async () => {
+	it("exports process details and offers a copy image per timeline", async () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(2026, 11, 9, 1, 46, 6));
 		let exportedBlob: Blob | undefined;
@@ -284,9 +284,9 @@ describe("Compare", () => {
 		expect(processExport).toBeEnabled();
 
 		expect(screen.getAllByRole("button", { name: "Export CSV" })).toHaveLength(
-			2,
+			1,
 		);
-		expect(screen.getAllByRole("button", { name: "Export PDF" })).toHaveLength(
+		expect(screen.getAllByRole("button", { name: "Copy image" })).toHaveLength(
 			1,
 		);
 
@@ -297,13 +297,6 @@ describe("Compare", () => {
 		if (!exportedBlob) throw new Error("Missing process details CSV data.");
 		expect(await exportedBlob.text()).toContain("Average,FCFS");
 
-		const timelineExport = screen
-			.getAllByRole("button", { name: "Export CSV" })
-			.find((button) => button.closest(".timeline-chart"));
-		if (!timelineExport) throw new Error("Missing timeline CSV export.");
-		await fireEvent.click(timelineExport);
-
-		expect(downloadedFilename).toBe("fcfs-gantt-2026-12-09_01-46-06.csv");
 		vi.useRealTimers();
 	});
 

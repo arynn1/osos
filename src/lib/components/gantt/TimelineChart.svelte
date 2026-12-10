@@ -6,10 +6,9 @@ interface Props {
 	schedule: Schedule;
 	time?: number;
 	isLive?: boolean;
-	isPrinting?: boolean;
 }
 
-let { schedule, time, isLive = false, isPrinting = false }: Props = $props();
+let { schedule, time, isLive = false }: Props = $props();
 
 const total = $derived(schedule.segments.at(-1)?.end ?? 0);
 const now = $derived(time ?? total);
@@ -31,11 +30,7 @@ const progress = (start: number, end: number): number =>
 	Math.min(Math.max((now - start) / (end - start), 0), 1);
 </script>
 
-<figure
-	class="timeline"
-	data-live={isLive || undefined}
-	data-printing={isPrinting || undefined}
->
+<figure class="timeline" data-live={isLive || undefined}>
 	<div class="plot">
 		{#if isPlaying}
 			<span class="playhead" style:--at={now / total} aria-hidden="true"></span>
@@ -76,7 +71,6 @@ const progress = (start: number, end: number): number =>
 			</span>
 		{/each}
 	</div>
-	<figcaption class="export-caption">Simulation time: {now}</figcaption>
 </figure>
 
 <style>
@@ -86,10 +80,6 @@ const progress = (start: number, end: number): number =>
 	display: grid;
 	gap: var(--space-2);
 	margin: 0;
-}
-
-.export-caption {
-	display: none;
 }
 
 .plot {
@@ -269,45 +259,6 @@ const progress = (start: number, end: number): number =>
 	.block::after,
 	.playhead {
 		transition: none;
-	}
-}
-
-.timeline[data-printing] *,
-.timeline[data-printing] *::after {
-	transition: none;
-}
-
-@media print {
-	:global(
-		body[data-gantt-print]
-			*:not(:has([data-printing])):not([data-printing], [data-printing] *)
-	) {
-		display: none;
-	}
-
-	:global(body[data-gantt-print] *) {
-		visibility: hidden;
-	}
-
-	.timeline[data-printing],
-	.timeline[data-printing] * {
-		visibility: visible;
-	}
-
-	.timeline[data-printing] {
-		position: absolute;
-		inset: 0 0 auto;
-		margin: 0;
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-	}
-
-	.export-caption {
-		display: block;
-		padding-block-start: var(--space-2);
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
 	}
 }
 </style>

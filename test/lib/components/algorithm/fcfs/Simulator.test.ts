@@ -3,6 +3,8 @@ import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import Simulator from "#lib/components/algorithm/fcfs/Simulator.svelte";
 import { TICK_MS } from "#lib/components/algorithm/shared/playback.svelte.ts";
+import * as copy from "#lib/components/gantt/copy.ts";
+import * as image from "#lib/components/gantt/image.ts";
 
 const cell = (id: string, column: string): HTMLElement => {
 	const table = screen.getByRole("table", { name: "Processes" });
@@ -157,17 +159,13 @@ describe("Simulator", () => {
 		}
 	});
 
-	it("exports the Gantt CSV at the current tick without moving the clock", async () => {
+	it("copies the timeline image at the current tick without moving the clock", async () => {
 		vi.useFakeTimers({
 			toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
 		});
-		let exported: Blob | undefined;
-		vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
-			if (blob instanceof Blob) exported = blob;
-			return "blob:gantt";
-		});
-		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		const svg = vi.spyOn(image, "ganttSvg");
+		vi.spyOn(copy, "renderPng").mockResolvedValue(new Blob());
+		vi.spyOn(copy, "copyImage").mockResolvedValue("copied");
 		try {
 			render(Simulator, { props: { algorithm: "fcfs" } });
 			const slider = screen.getByRole("slider", {
@@ -179,15 +177,11 @@ describe("Simulator", () => {
 			await tick();
 			const before = Number(slider.value);
 
-			const timelineExport = screen
-				.getAllByRole("button", { name: "Export CSV" })
-				.find((button) => button.closest(".timeline-export"));
-			if (!timelineExport) throw new Error("Missing timeline CSV export.");
-			await fireEvent.click(timelineExport);
+			await fireEvent.click(screen.getByRole("button", { name: "Copy image" }));
 
 			expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
 			expect(Number(slider.value)).toBe(before);
-			expect(await exported?.text()).toMatch(/^Current time,3\n/);
+			expect(svg.mock.calls[0]?.[0].time).toBe(3);
 		} finally {
 			vi.useRealTimers();
 			vi.restoreAllMocks();
