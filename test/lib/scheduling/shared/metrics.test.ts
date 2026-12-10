@@ -39,17 +39,22 @@ describe("summarize", () => {
 	});
 
 	describe("averageResults", () => {
-		it("averages turnaround and waiting across results", () => {
+		it("averages turnaround, waiting and response across results", () => {
 			const { results } = fcfs(SAMPLE_WORKLOAD);
 
 			expect(averageResults(results)).toEqual({
 				turnaround: 7.4,
 				waiting: 4.6,
+				response: 4.6,
 			});
 		});
 
 		it("returns zero averages when there are no results", () => {
-			expect(averageResults([])).toEqual({ turnaround: 0, waiting: 0 });
+			expect(averageResults([])).toEqual({
+				turnaround: 0,
+				waiting: 0,
+				response: 0,
+			});
 		});
 	});
 });

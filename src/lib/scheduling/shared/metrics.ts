@@ -6,10 +6,19 @@ const average = (values: readonly number[]): number =>
 		? 0
 		: values.reduce((sum, value) => sum + value, 0) / values.length;
 
-export function averageResults(results: readonly ProcessResult[]) {
+export interface ResultAverages {
+	turnaround: number;
+	waiting: number;
+	response: number;
+}
+
+export function averageResults(
+	results: readonly ProcessResult[],
+): ResultAverages {
 	return {
 		turnaround: average(results.map(({ turnaround }) => turnaround)),
 		waiting: average(results.map(({ waiting }) => waiting)),
+		response: average(results.map(({ response }) => response)),
 	};
 }
 
@@ -25,7 +34,7 @@ export function summarize({ segments, results }: Schedule): ScheduleSummary {
 	return {
 		averageWaiting: averages.waiting,
 		averageTurnaround: averages.turnaround,
-		averageResponse: average(results.map(({ response }) => response)),
+		averageResponse: averages.response,
 		makespan,
 		utilization: makespan === 0 ? 0 : busy / makespan,
 		throughput: makespan === 0 ? 0 : results.length / makespan,

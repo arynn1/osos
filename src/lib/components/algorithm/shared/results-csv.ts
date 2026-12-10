@@ -24,6 +24,7 @@ export function resultsCsv(
 		"Completion",
 		"Turnaround",
 		"Waiting",
+		"Response",
 	];
 	const rows = processes.map((process) => {
 		const result = resultsById.get(process.id);
@@ -44,6 +45,7 @@ export function resultsCsv(
 			finished ? result.completion : "",
 			finished ? result.turnaround : "",
 			started ? result.waiting : "",
+			started ? result.response : "",
 		];
 	});
 
@@ -59,6 +61,7 @@ export function resultsCsv(
 			"",
 			averages.turnaround.toFixed(2),
 			averages.waiting.toFixed(2),
+			averages.response.toFixed(2),
 		]);
 	}
 

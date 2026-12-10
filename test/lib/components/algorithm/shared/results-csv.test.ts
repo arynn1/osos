@@ -34,15 +34,15 @@ const results: ProcessResult[] = [
 ];
 
 describe("resultsCsv", () => {
-	it("exports table results, timestamp, status column, and final averages", () => {
+	it("exports table results, timestamp, status column, and final averages including response", () => {
 		const csv = resultsCsv(processes, results, false, 5);
 
 		expect(csv).toBe(
 			"Current time,5\n" +
-				"Process,Arrival,Burst,Status,Start,Completion,Turnaround,Waiting\n" +
-				"P1,0,3,,0,3,3,0\n" +
-				"P2,1,2,,3,5,4,2\n" +
-				"Average,,,,,,3.50,1.00",
+				"Process,Arrival,Burst,Status,Start,Completion,Turnaround,Waiting,Response\n" +
+				"P1,0,3,,0,3,3,0,0\n" +
+				"P2,1,2,,3,5,4,2,2\n" +
+				"Average,,,,,,3.50,1.00,1.00",
 		);
 	});
 
@@ -56,10 +56,10 @@ describe("resultsCsv", () => {
 
 		expect(csv).toBe(
 			"Current time,5\n" +
-				"Process,Arrival,Burst,Priority,Status,Start,Completion,Turnaround,Waiting\n" +
-				"P1,0,3,2,,0,3,3,0\n" +
-				"P2,1,2,2,,3,5,4,2\n" +
-				"Average,,,,,,,3.50,1.00",
+				"Process,Arrival,Burst,Priority,Status,Start,Completion,Turnaround,Waiting,Response\n" +
+				"P1,0,3,2,,0,3,3,0,0\n" +
+				"P2,1,2,2,,3,5,4,2,2\n" +
+				"Average,,,,,,,3.50,1.00,1.00",
 		);
 	});
 
@@ -77,9 +77,9 @@ describe("resultsCsv", () => {
 
 		expect(csv).toBe(
 			"Current time,2\n" +
-				"Process,Arrival,Burst,Status,Start,Completion,Turnaround,Waiting\n" +
-				"P1,0,3,running,0,,,0\n" +
-				"P2,1,2,ready,,,,",
+				"Process,Arrival,Burst,Status,Start,Completion,Turnaround,Waiting,Response\n" +
+				"P1,0,3,running,0,,,0,0\n" +
+				"P2,1,2,ready,,,,,",
 		);
 	});
 
