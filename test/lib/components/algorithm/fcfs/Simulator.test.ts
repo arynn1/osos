@@ -169,13 +169,33 @@ describe("Simulator", () => {
 		);
 
 		const table = screen.getByRole("table", { name: "Processes" });
-		expect(within(table).getAllByRole("rowheader")).toHaveLength(4);
+		expect(within(table).getAllByRole("rowheader")).toHaveLength(5);
 		expect(screen.getByRole("slider", { name: "Time" })).toHaveAttribute(
 			"aria-valuetext",
-			"t = 0 of 17",
+			"t = 0 of 18",
 		);
 		expect(
 			screen.queryByRole("spinbutton", { name: /^Priority for/ }),
 		).not.toBeInTheDocument();
+	});
+
+	it("gives a new process random arrival and burst values", async () => {
+		vi.spyOn(Math, "random").mockReturnValue(0.5);
+		try {
+			render(Simulator);
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Add process" }),
+			);
+
+			expect(
+				screen.getByRole("spinbutton", { name: "Arrival time for P6" }),
+			).toHaveAttribute("aria-valuenow", "5");
+			expect(
+				screen.getByRole("spinbutton", { name: "Burst time for P6" }),
+			).toHaveAttribute("aria-valuenow", "6");
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 });

@@ -39,6 +39,8 @@
 	--color-process-6: oklch(80% 0.08 205);
 	--color-process-7: oklch(82% 0.09 125);
 	--color-process-8: oklch(70% 0.04 250);
+	--color-process-9: oklch(74% 0.08 180);
+	--color-process-10: oklch(72% 0.05 60);
 	--color-on-process: oklch(18% 0.02 350);
 	--color-idle: oklch(100% 0 0 / 0.06);
 
