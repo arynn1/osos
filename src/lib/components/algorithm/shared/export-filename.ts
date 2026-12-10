@@ -1,6 +1,6 @@
 export function exportFilename(
 	algorithm: string,
-	kind: "results" | "gantt",
+	kind: "results" | "gantt" | "processes",
 	extension: "csv" | "pdf",
 	exportedAt = new Date(),
 	quantum?: number,

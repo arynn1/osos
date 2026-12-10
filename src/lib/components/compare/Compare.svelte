@@ -1,13 +1,19 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
+import Download from "@lucide/svelte/icons/download";
 import X from "@lucide/svelte/icons/x";
-import { untrack } from "svelte";
+import { tick, untrack } from "svelte";
 import {
 	ALGORITHMS,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
 import Intro from "#lib/components/algorithm/Intro.svelte";
+import {
+	ganttCsv,
+	ganttCsvFilename,
+} from "#lib/components/algorithm/shared/gantt-csv.ts";
+import { ganttFilename } from "#lib/components/algorithm/shared/gantt-export.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
@@ -16,6 +22,7 @@ import Switch from "#lib/components/algorithm/shared/Switch.svelte";
 import { playCues } from "#lib/components/algorithm/shared/sound.svelte.ts";
 import WorkloadTable from "#lib/components/algorithm/shared/WorkloadTable.svelte";
 import TimelineChart from "#lib/components/gantt/TimelineChart.svelte";
+import Button from "#lib/components/ui/Button.svelte";
 import Frame from "#lib/components/ui/Frame.svelte";
 import HatchBand from "#lib/components/ui/HatchBand.svelte";
 import {
@@ -24,7 +31,7 @@ import {
 	winners,
 } from "#lib/scheduling/shared/compare.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
-import type { Process } from "#lib/scheduling/shared/types.ts";
+import type { Process, Schedule } from "#lib/scheduling/shared/types.ts";
 
 let processes = $state<Process[]>(
 	SAMPLE_WORKLOAD.map(({ id, arrival, burst, priority }) => ({
@@ -60,6 +67,21 @@ const rows = $derived(
 	compareAlgorithms(processes, { quantum, priorityPreemptive }, selected),
 );
 
+const comparisonAverages = $derived(
+	rows.flatMap(({ shortName, summary }) =>
+		summary
+			? [
+					{
+						algorithm: shortName,
+						turnaround: summary.averageTurnaround,
+						waiting: summary.averageWaiting,
+						response: summary.averageResponse,
+					},
+				]
+			: [],
+	),
+);
+
 const best = $derived(winners(rows));
 
 const playback = new Playback();
@@ -92,6 +114,58 @@ playCues(() => leadSnapshot);
 
 const shownMetric = (value: number | undefined): string =>
 	value !== undefined ? value.toFixed(2) : "—";
+
+function exportQuantum(slug: string): number | undefined {
+	if (slug === "round-robin") return quantum;
+	return undefined;
+}
+
+async function exportGanttPdf(slug: string): Promise<void> {
+	playback.seek(Math.round(playback.time));
+	await tick();
+
+	const previousTitle = document.title;
+	const target = document.querySelector(
+		`[data-gantt-row="${slug}"] [data-gantt-chart]`,
+	);
+	const cleanup = (): void => {
+		document.title = previousTitle;
+		delete document.body.dataset.ganttExport;
+		delete document.body.dataset.ganttExportRow;
+		if (target instanceof HTMLElement) delete target.dataset.ganttExport;
+		window.removeEventListener("afterprint", cleanup);
+	};
+
+	document.title = ganttFilename(slug, new Date(), exportQuantum(slug)).replace(
+		/\.pdf$/,
+		"",
+	);
+	document.body.dataset.ganttExport = "true";
+	document.body.dataset.ganttExportRow = slug;
+	if (target instanceof HTMLElement) target.dataset.ganttExport = "true";
+	window.addEventListener("afterprint", cleanup, { once: true });
+
+	try {
+		window.print();
+	} catch (error) {
+		cleanup();
+		throw error;
+	}
+}
+
+function exportGanttCsv(slug: string, schedule: Schedule): void {
+	playback.seek(Math.round(playback.time));
+	const url = URL.createObjectURL(
+		new Blob([ganttCsv(schedule, playback.time)], {
+			type: "text/csv;charset=utf-8",
+		}),
+	);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = ganttCsvFilename(slug, new Date(), exportQuantum(slug));
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 </script>
 
 <Intro
@@ -183,14 +257,36 @@ const shownMetric = (value: number | undefined): string =>
 		{:else}
 			<div class="timelines">
 				{#each rows as row (row.slug)}
-					<div class="timeline-row">
+					<div class="timeline-row" data-gantt-row={row.slug}>
 						<span class="timeline-label">{row.shortName}</span>
 						{#if row.schedule}
-							<TimelineChart
-								schedule={row.schedule}
-								time={playback.time}
-								isLive={playback.isPlaying}
-							/>
+							{@const schedule = row.schedule}
+							<div class="timeline-chart">
+								<div class="timeline-export">
+									<Button
+										variant="outline"
+										size="sm"
+										onclick={() => exportGanttCsv(row.slug, schedule)}
+									>
+										<Download size={14} aria-hidden="true" />
+										Export CSV
+									</Button>
+									<Button
+										variant="outline"
+										size="sm"
+										onclick={() => exportGanttPdf(row.slug)}
+									>
+										<Download size={14} aria-hidden="true" />
+										Export PDF
+									</Button>
+								</div>
+								<TimelineChart
+									schedule={row.schedule}
+									time={playback.time}
+									isLive={playback.isPlaying}
+									exportTarget
+								/>
+							</div>
 						{:else}
 							<span class="error" role="alert">{row.error}</span>
 						{/if}
@@ -270,6 +366,8 @@ const shownMetric = (value: number | undefined): string =>
 			<WorkloadTable
 				algorithm="comparison"
 				{processes}
+				selectedAlgorithms={rows.map(({ shortName }) => shortName)}
+				{comparisonAverages}
 				showPriority={selected.has("priority")}
 				showOutcome={false}
 				time={0}
@@ -389,6 +487,17 @@ const shownMetric = (value: number | undefined): string =>
 	grid-template-columns: 5rem minmax(0, 1fr);
 	align-items: center;
 	gap: var(--space-4);
+}
+
+.timeline-chart {
+	min-inline-size: 0;
+}
+
+.timeline-export {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-2);
+	padding-block-end: var(--space-3);
 }
 
 .timeline-label {
@@ -527,5 +636,24 @@ tbody tr {
 
 .best :global(svg) {
 	color: var(--color-accent);
+}
+
+@media print {
+	:global(body[data-gantt-export] *) {
+		visibility: hidden;
+	}
+
+	:global(body[data-gantt-export] [data-gantt-export]),
+	:global(body[data-gantt-export] [data-gantt-export] *) {
+		visibility: visible;
+	}
+
+	:global(body[data-gantt-export] [data-gantt-export]) {
+		position: fixed;
+		inset: 15mm 15mm auto;
+		width: auto;
+		height: auto;
+		margin: 0;
+	}
 }
 </style>

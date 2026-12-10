@@ -81,4 +81,50 @@ describe("WorkloadTable export", () => {
 			"round-robin-q2-results-2026-12-09_01-46-06.csv",
 		);
 	});
+
+	it("exports visible process details without requiring a schedule", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(2026, 11, 9, 1, 46, 6));
+		vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:processes");
+		let downloadedFilename: string | undefined;
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+			this: HTMLAnchorElement,
+		) {
+			downloadedFilename = this.download;
+		});
+
+		render(WorkloadTable, {
+			props: {
+				algorithm: "comparison",
+				processes,
+				selectedAlgorithms: ["FCFS", "RR"],
+				showPriority: true,
+				showOutcome: false,
+				time: 0,
+				onChange: vi.fn(),
+			},
+		});
+
+		const exportButton = screen.getByRole("button", { name: "Export CSV" });
+		expect(exportButton).toBeEnabled();
+		await fireEvent.click(exportButton);
+
+		expect(downloadedFilename).toBe(
+			"comparison-fcfs-rr-processes-2026-12-09_01-46-06.csv",
+		);
+	});
+
+	it("disables process export when the workload is empty", () => {
+		render(WorkloadTable, {
+			props: {
+				algorithm: "comparison",
+				processes: [],
+				showOutcome: false,
+				time: 0,
+				onChange: vi.fn(),
+			},
+		});
+
+		expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+	});
 });

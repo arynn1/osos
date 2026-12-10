@@ -25,6 +25,11 @@ import { averageResults } from "#lib/scheduling/shared/metrics.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
 import Formula from "./Formula.svelte";
+import {
+	type ProcessDetailsAverage,
+	processDetailsCsv,
+	processDetailsFilename,
+} from "./process-details-csv.ts";
 import { resultsCsv, resultsFilename } from "./results-csv.ts";
 import Scrubber from "./Scrubber.svelte";
 
@@ -32,6 +37,8 @@ interface Props {
 	algorithm: string;
 	processes: readonly Process[];
 	quantum?: number;
+	selectedAlgorithms?: readonly string[];
+	comparisonAverages?: readonly ProcessDetailsAverage[];
 	results?: readonly ProcessResult[];
 	statuses?: ReadonlyMap<string, ProcessStatus>;
 	time: number;
@@ -45,6 +52,8 @@ let {
 	algorithm,
 	processes,
 	quantum,
+	selectedAlgorithms = [],
+	comparisonAverages = [],
 	results = [],
 	statuses,
 	time,
@@ -75,6 +84,11 @@ const resultsById = $derived(
 );
 
 const hasResults = $derived(results.length > 0);
+const exportDisabled = $derived(
+	showOutcome
+		? !hasResults
+		: processes.length === 0 || selectedAlgorithms.length === 0,
+);
 const allFinished = $derived(
 	hasResults && results.every((result) => result.completion <= time),
 );
@@ -114,13 +128,18 @@ function add(): void {
 }
 
 function exportCsv(): void {
-	const csv = resultsCsv(processes, results, showPriority, time, statuses);
+	const exportedAt = new Date();
+	const csv = showOutcome
+		? resultsCsv(processes, results, showPriority, time, statuses)
+		: processDetailsCsv(processes, showPriority, comparisonAverages);
 	const url = URL.createObjectURL(
 		new Blob([csv], { type: "text/csv;charset=utf-8" }),
 	);
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = resultsFilename(algorithm, new Date(), quantum);
+	link.download = showOutcome
+		? resultsFilename(algorithm, exportedAt, quantum)
+		: processDetailsFilename(processes, selectedAlgorithms, exportedAt);
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
@@ -294,7 +313,7 @@ function exportCsv(): void {
 		<Button
 			variant="outline"
 			size="sm"
-			disabled={!hasResults}
+			disabled={exportDisabled}
 			onclick={exportCsv}
 		>
 			<Download size={14} aria-hidden="true" />
