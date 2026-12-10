@@ -19,6 +19,7 @@ import { ganttCsv } from "./gantt-csv.ts";
 import PlaybackControls from "./PlaybackControls.svelte";
 import { Playback } from "./playback.svelte.ts";
 import { printGantt } from "./print-gantt.ts";
+import { resultsCsv } from "./results-csv.ts";
 import ScenarioPicker from "./ScenarioPicker.svelte";
 import Stage from "./Stage.svelte";
 import { playCues } from "./sound.svelte.ts";
@@ -109,6 +110,22 @@ function exportGanttCsv(): void {
 		ganttCsv(currentSchedule, playback.tick),
 	);
 }
+
+function exportResultsCsv(): void {
+	const currentSchedule = outcome.schedule;
+	if (!currentSchedule) return;
+
+	downloadCsv(
+		exportFilename(algorithm, "results", "csv", new Date(), quantum),
+		resultsCsv(
+			processes,
+			currentSchedule.results,
+			showPriority,
+			playback.tick,
+			snapshot?.statuses,
+		),
+	);
+}
 </script>
 
 <div class="simulator">
@@ -153,14 +170,14 @@ function exportGanttCsv(): void {
 				{/if}
 			</header>
 			<WorkloadTable
-				{algorithm}
 				{processes}
-				{quantum}
 				results={outcome.schedule?.results}
 				statuses={snapshot?.statuses}
 				time={playback.tick}
 				{showPriority}
+				canExport={outcome.schedule !== null}
 				onChange={onProcessesChange}
+				onExport={exportResultsCsv}
 			/>
 		</section>
 	</Frame>

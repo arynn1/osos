@@ -15,6 +15,10 @@ import { ganttCsv } from "#lib/components/algorithm/shared/gantt-csv.ts";
 import PlaybackControls from "#lib/components/algorithm/shared/PlaybackControls.svelte";
 import { Playback } from "#lib/components/algorithm/shared/playback.svelte.ts";
 import { printGantt } from "#lib/components/algorithm/shared/print-gantt.ts";
+import {
+	processDetailsCsv,
+	processDetailsFilename,
+} from "#lib/components/algorithm/shared/process-details-csv.ts";
 import ScenarioPicker from "#lib/components/algorithm/shared/ScenarioPicker.svelte";
 import Scrubber from "#lib/components/algorithm/shared/Scrubber.svelte";
 import Switch from "#lib/components/algorithm/shared/Switch.svelte";
@@ -134,6 +138,18 @@ function exportGanttCsv(slug: string, schedule: Schedule): void {
 	downloadCsv(
 		exportFilename(slug, "gantt", "csv", new Date(), exportQuantum(slug)),
 		ganttCsv(schedule, playback.tick),
+	);
+}
+
+function exportProcessesCsv(): void {
+	const exportedAt = new Date();
+	downloadCsv(
+		processDetailsFilename(
+			processes,
+			rows.map(({ shortName }) => shortName),
+			exportedAt,
+		),
+		processDetailsCsv(processes, selected.has("priority"), comparisonAverages),
 	);
 }
 </script>
@@ -336,14 +352,13 @@ function exportGanttCsv(slug: string, schedule: Schedule): void {
 				</div>
 			</header>
 			<WorkloadTable
-				algorithm="comparison"
 				{processes}
-				selectedAlgorithms={rows.map(({ shortName }) => shortName)}
-				{comparisonAverages}
 				showPriority={selected.has("priority")}
 				showOutcome={false}
 				time={0}
+				canExport={processes.length > 0 && rows.length > 0}
 				onChange={(next) => (processes = next)}
+				onExport={exportProcessesCsv}
 			/>
 		</section>
 	</Frame>

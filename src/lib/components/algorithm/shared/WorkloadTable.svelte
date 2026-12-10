@@ -26,45 +26,33 @@ import Button from "#lib/components/ui/Button.svelte";
 import { averageResults } from "#lib/scheduling/shared/metrics.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
-import { downloadCsv } from "./csv.ts";
-import { exportFilename } from "./export-filename.ts";
 import Formula from "./Formula.svelte";
-import {
-	type ProcessDetailsAverage,
-	processDetailsCsv,
-	processDetailsFilename,
-} from "./process-details-csv.ts";
-import { resultsCsv } from "./results-csv.ts";
 import Scrubber from "./Scrubber.svelte";
 
 interface Props {
-	algorithm: string;
 	processes: readonly Process[];
-	quantum?: number;
-	selectedAlgorithms?: readonly string[];
-	comparisonAverages?: readonly ProcessDetailsAverage[];
 	results?: readonly ProcessResult[];
 	statuses?: ReadonlyMap<string, ProcessStatus>;
 	time: number;
 	maxProcesses?: number;
 	showPriority?: boolean;
 	showOutcome?: boolean;
+	canExport?: boolean;
 	onChange: (next: Process[]) => void;
+	onExport?: () => void;
 }
 
 let {
-	algorithm,
 	processes,
-	quantum,
-	selectedAlgorithms = [],
-	comparisonAverages = [],
 	results = [],
 	statuses,
 	time,
 	maxProcesses = MAX_PROCESSES,
 	showPriority = false,
 	showOutcome = true,
+	canExport = false,
 	onChange,
+	onExport,
 }: Props = $props();
 
 const STATUS_LABELS: Record<ProcessStatus, string> = {
@@ -87,14 +75,8 @@ const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
 );
 
-const hasResults = $derived(results.length > 0);
-const exportDisabled = $derived(
-	showOutcome
-		? !hasResults
-		: processes.length === 0 || selectedAlgorithms.length === 0,
-);
 const allFinished = $derived(
-	hasResults && results.every((result) => result.completion <= time),
+	results.length > 0 && results.every((result) => result.completion <= time),
 );
 
 const averages = $derived(allFinished ? averageResults(results) : null);
@@ -120,17 +102,6 @@ function remove(index: number): void {
 function add(): void {
 	const next = Math.max(0, ...processes.map(({ id }) => processNumber(id))) + 1;
 	onChange([...processes, randomProcess(`P${next}`, showPriority)]);
-}
-
-function exportCsv(): void {
-	const exportedAt = new Date();
-	const csv = showOutcome
-		? resultsCsv(processes, results, showPriority, time, statuses)
-		: processDetailsCsv(processes, showPriority, comparisonAverages);
-	const filename = showOutcome
-		? exportFilename(algorithm, "results", "csv", exportedAt, quantum)
-		: processDetailsFilename(processes, selectedAlgorithms, exportedAt);
-	downloadCsv(filename, csv);
 }
 </script>
 
@@ -304,15 +275,17 @@ function exportCsv(): void {
 	</button>
 	<div class="footer-actions">
 		<span class="eyebrow tone-muted">{processes.length} of {maxProcesses}</span>
-		<Button
-			variant="outline"
-			size="sm"
-			disabled={exportDisabled}
-			onclick={exportCsv}
-		>
-			<Download size={14} aria-hidden="true" />
-			Export CSV
-		</Button>
+		{#if onExport}
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={!canExport}
+				onclick={onExport}
+			>
+				<Download size={14} aria-hidden="true" />
+				Export CSV
+			</Button>
+		{/if}
 	</div>
 </div>
 
