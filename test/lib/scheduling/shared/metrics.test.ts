@@ -103,6 +103,12 @@ describe("summarize", () => {
 			});
 		});
 
+		it("stops counting time once the schedule has ended", () => {
+			expect(summarizeAt(schedule, end + 10).utilization).toBeCloseTo(
+				summarize(schedule).utilization,
+			);
+		});
+
 		it("counts only busy time up to the given time", () => {
 			const idleFirst = {
 				segments: [

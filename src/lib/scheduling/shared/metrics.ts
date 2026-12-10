@@ -63,6 +63,7 @@ export function summarizeAt(
 				: sum,
 		0,
 	);
+	const elapsed = Math.min(time, segments.at(-1)?.end ?? 0);
 	const finishedAverages = averageResults(finished);
 
 	return {
@@ -73,6 +74,6 @@ export function summarizeAt(
 		averageWaiting: finished.length > 0 ? finishedAverages.waiting : undefined,
 		averageResponse:
 			started.length > 0 ? averageResults(started).response : undefined,
-		utilization: time > 0 ? busy / time : undefined,
+		utilization: elapsed > 0 ? busy / elapsed : undefined,
 	};
 }
