@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+	type AlgorithmSlug,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
@@ -11,6 +12,11 @@ import {
 } from "#lib/scheduling/round-robin/scheduler.ts";
 import type { Process } from "#lib/scheduling/shared/types.ts";
 
+interface Props {
+	algorithm: AlgorithmSlug;
+}
+
+let { algorithm }: Props = $props();
 let processes = $state<Process[]>(
 	SAMPLE_WORKLOAD.map(({ id, arrival, burst }) => ({ id, arrival, burst })),
 );
@@ -29,8 +35,9 @@ const compareReady = $derived.by(() => {
 </script>
 
 <Workspace
-	algorithm="round-robin"
+	{algorithm}
 	{processes}
+	{quantum}
 	schedule={() => roundRobin(processes, quantum)}
 	hint="Edit arrival and burst. Results fill in as the clock reaches them."
 	{compareReady}

@@ -1,6 +1,6 @@
 // Algorithm catalogue with hand-traced timelines for the shared sample workload.
 import { timeline } from "./timeline.ts";
-import type { Algorithm, SampleProcess } from "./types.ts";
+import type { Algorithm, Family, SampleProcess } from "./types.ts";
 
 export const SAMPLE_WORKLOAD: readonly SampleProcess[] = [
 	{ id: "P1", arrival: 0, burst: 5, priority: 3 },
@@ -12,12 +12,12 @@ export const SAMPLE_WORKLOAD: readonly SampleProcess[] = [
 
 export const ROUND_ROBIN_QUANTUM = 2;
 
-export const ALGORITHMS: readonly Algorithm[] = [
+export const ALGORITHMS = [
 	{
-		slug: "fcfs",
+		slug: "fcfs" as const,
 		name: "First Come, First Served",
 		shortName: "FCFS",
-		modes: ["non-preemptive"],
+		modes: ["non-preemptive"] as readonly Family[],
 		tagline: "First in line. First served.",
 		summary: "Runs processes in the order they arrive, each one to completion.",
 		preview: timeline([
@@ -29,10 +29,10 @@ export const ALGORITHMS: readonly Algorithm[] = [
 		]),
 	},
 	{
-		slug: "sjf",
+		slug: "sjf" as const,
 		name: "Shortest Job First",
 		shortName: "SJF",
-		modes: ["non-preemptive"],
+		modes: ["non-preemptive"] as readonly Family[],
 		tagline: "Small jobs. Big wins.",
 		summary:
 			"Picks the ready process with the shortest burst and lets it finish.",
@@ -45,10 +45,10 @@ export const ALGORITHMS: readonly Algorithm[] = [
 		]),
 	},
 	{
-		slug: "srtf",
+		slug: "srtf" as const,
 		name: "Shortest Remaining Time First",
 		shortName: "SRTF",
-		modes: ["preemptive"],
+		modes: ["preemptive"] as readonly Family[],
 		tagline: "Always the shortest. Even mid-run.",
 		summary:
 			"Preempts the running process whenever a shorter job becomes ready.",
@@ -63,10 +63,10 @@ export const ALGORITHMS: readonly Algorithm[] = [
 		]),
 	},
 	{
-		slug: "priority",
+		slug: "priority" as const,
 		name: "Priority Scheduling",
 		shortName: "Priority",
-		modes: ["preemptive", "non-preemptive"],
+		modes: ["preemptive", "non-preemptive"] as readonly Family[],
 		tagline: "Importance, respected.",
 		summary:
 			"Runs the highest-priority ready process next, without interrupting it.",
@@ -79,10 +79,10 @@ export const ALGORITHMS: readonly Algorithm[] = [
 		]),
 	},
 	{
-		slug: "round-robin",
+		slug: "round-robin" as const,
 		name: "Round Robin",
 		shortName: "RR",
-		modes: ["preemptive"],
+		modes: ["preemptive"] as readonly Family[],
 		tagline: "Everyone gets a turn.",
 		summary:
 			"Cycles through ready processes, giving each a fixed time quantum.",
@@ -98,8 +98,12 @@ export const ALGORITHMS: readonly Algorithm[] = [
 			["P5", 1],
 		]),
 	},
-];
+] satisfies readonly Algorithm[];
 
-export function findAlgorithm(slug: string): Algorithm | undefined {
+export type AlgorithmSlug = (typeof ALGORITHMS)[number]["slug"];
+
+export function findAlgorithm(
+	slug: string,
+): (typeof ALGORITHMS)[number] | undefined {
 	return ALGORITHMS.find((algorithm) => algorithm.slug === slug);
 }

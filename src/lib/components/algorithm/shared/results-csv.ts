@@ -1,13 +1,17 @@
-import Papa from "papaparse";
+import { averageResults } from "#lib/scheduling/shared/metrics.ts";
+import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
+import { exportFilename } from "./export-filename.ts";
 
 export function resultsCsv(
 	processes: readonly Process[],
 	results: readonly ProcessResult[],
 	showPriority: boolean,
+	currentTime: number,
+	statuses?: ReadonlyMap<string, ProcessStatus>,
 ): string {
 	if (results.length !== processes.length)
-		throw new Error("Cannot export results until every process has finished.");
+		throw new Error("Cannot export results without every scheduled process.");
 
 	const resultsById = new Map(results.map((result) => [result.id, result]));
 	const fields = [
@@ -15,6 +19,7 @@ export function resultsCsv(
 		"Arrival",
 		"Burst",
 		...(showPriority ? ["Priority"] : []),
+		"Status",
 		"Start",
 		"Completion",
 		"Turnaround",
@@ -27,43 +32,45 @@ export function resultsCsv(
 				`Cannot export results for missing process ${process.id}.`,
 			);
 
+		const started = result.start <= currentTime;
+		const finished = result.completion <= currentTime;
 		return [
 			process.id,
 			result.arrival,
 			result.burst,
 			...(showPriority ? [process.priority ?? 1] : []),
-			result.start,
-			result.completion,
-			result.turnaround,
-			result.waiting,
+			statuses?.get(process.id) ?? "",
+			started ? result.start : "",
+			finished ? result.completion : "",
+			finished ? result.turnaround : "",
+			started ? result.waiting : "",
 		];
 	});
 
-	const average = (values: readonly number[]): string =>
-		(values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2);
-	rows.push([
-		"Average",
-		"",
-		"",
-		...(showPriority ? [""] : []),
-		"",
-		"",
-		average(results.map((result) => result.turnaround)),
-		average(results.map((result) => result.waiting)),
-	]);
+	if (results.every((result) => result.completion <= currentTime)) {
+		const averages = averageResults(results);
+		rows.push([
+			"Average",
+			"",
+			"",
+			...(showPriority ? [""] : []),
+			"",
+			"",
+			"",
+			averages.turnaround.toFixed(2),
+			averages.waiting.toFixed(2),
+		]);
+	}
 
-	return Papa.unparse([fields, ...rows]);
+	return [["Current time", currentTime], fields, ...rows]
+		.map((row) => row.join(","))
+		.join("\n");
 }
 
 export function resultsFilename(
 	algorithm: string,
 	exportedAt = new Date(),
+	quantum?: number,
 ): string {
-	const pad = (value: number): string => String(value).padStart(2, "0");
-	const timestamp = [
-		`${exportedAt.getFullYear()}-${pad(exportedAt.getMonth() + 1)}-${pad(exportedAt.getDate())}`,
-		`${pad(exportedAt.getHours())}-${pad(exportedAt.getMinutes())}-${pad(exportedAt.getSeconds())}`,
-	].join("_");
-
-	return `${algorithm}-results-${timestamp}.csv`;
+	return exportFilename(algorithm, "results", "csv", exportedAt, quantum);
 }

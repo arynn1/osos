@@ -6,9 +6,10 @@ interface Props {
 	schedule: Schedule;
 	time?: number;
 	isLive?: boolean;
+	exportTarget?: boolean;
 }
 
-let { schedule, time, isLive = false }: Props = $props();
+let { schedule, time, isLive = false, exportTarget = false }: Props = $props();
 
 const total = $derived(schedule.segments.at(-1)?.end ?? 0);
 const now = $derived(time ?? total);
@@ -30,7 +31,11 @@ const progress = (start: number, end: number): number =>
 	Math.min(Math.max((now - start) / (end - start), 0), 1);
 </script>
 
-<figure class="timeline" data-live={isLive || undefined}>
+<figure
+	class="timeline"
+	data-live={isLive || undefined}
+	data-gantt-chart={exportTarget || undefined}
+>
 	<div class="plot">
 		{#if isPlaying}
 			<span class="playhead" style:--at={now / total} aria-hidden="true"></span>
@@ -71,6 +76,7 @@ const progress = (start: number, end: number): number =>
 			</span>
 		{/each}
 	</div>
+	<figcaption class="export-caption">Simulation time: {now}</figcaption>
 </figure>
 
 <style>
@@ -80,6 +86,10 @@ const progress = (start: number, end: number): number =>
 	display: grid;
 	gap: var(--space-2);
 	margin: 0;
+}
+
+.export-caption {
+	display: none;
 }
 
 .plot {
@@ -259,6 +269,16 @@ const progress = (start: number, end: number): number =>
 	.block::after,
 	.playhead {
 		transition: none;
+	}
+}
+
+@media print {
+	.export-caption {
+		display: block;
+		padding-block-start: var(--space-2);
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		color: var(--color-text-muted);
 	}
 }
 </style>

@@ -15,6 +15,7 @@ import Timer from "@lucide/svelte/icons/timer";
 import X from "@lucide/svelte/icons/x";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
 import Button from "#lib/components/ui/Button.svelte";
+import { averageResults } from "#lib/scheduling/shared/metrics.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
 import Formula from "./Formula.svelte";
@@ -24,6 +25,7 @@ import Scrubber from "./Scrubber.svelte";
 interface Props {
 	algorithm: string;
 	processes: readonly Process[];
+	quantum?: number;
 	results?: readonly ProcessResult[];
 	statuses?: ReadonlyMap<string, ProcessStatus>;
 	time: number;
@@ -35,6 +37,7 @@ interface Props {
 let {
 	algorithm,
 	processes,
+	quantum,
 	results = [],
 	statuses,
 	time,
@@ -67,21 +70,12 @@ const resultsById = $derived(
 	new Map(results.map((result) => [result.id, result])),
 );
 
+const hasResults = $derived(results.length > 0);
 const allFinished = $derived(
-	results.length > 0 && results.every((result) => result.completion <= time),
+	hasResults && results.every((result) => result.completion <= time),
 );
 
-const average = (values: readonly number[]): number =>
-	values.reduce((sum, value) => sum + value, 0) / values.length;
-
-const averages = $derived(
-	allFinished
-		? {
-				turnaround: average(results.map((result) => result.turnaround)),
-				waiting: average(results.map((result) => result.waiting)),
-			}
-		: null,
-);
+const averages = $derived(allFinished ? averageResults(results) : null);
 
 const shown = (value: number | undefined, isKnown: boolean): string =>
 	value !== undefined && isKnown ? String(value) : "—";
@@ -116,13 +110,13 @@ function add(): void {
 }
 
 function exportCsv(): void {
-	const csv = resultsCsv(processes, results, showPriority);
+	const csv = resultsCsv(processes, results, showPriority, time, statuses);
 	const url = URL.createObjectURL(
 		new Blob([csv], { type: "text/csv;charset=utf-8" }),
 	);
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = resultsFilename(algorithm);
+	link.download = resultsFilename(algorithm, new Date(), quantum);
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
@@ -284,7 +278,7 @@ function exportCsv(): void {
 		<Button
 			variant="outline"
 			size="sm"
-			disabled={!allFinished}
+			disabled={!hasResults}
 			onclick={exportCsv}
 		>
 			<Download size={14} aria-hidden="true" />

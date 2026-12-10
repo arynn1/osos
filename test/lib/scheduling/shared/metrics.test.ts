@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_WORKLOAD } from "#lib/algorithms/registry.ts";
 import { fcfs } from "#lib/scheduling/fcfs/scheduler.ts";
-import { summarize } from "#lib/scheduling/shared/metrics.ts";
+import { averageResults, summarize } from "#lib/scheduling/shared/metrics.ts";
 
 describe("summarize", () => {
 	it("averages the sample workload under fcfs", () => {
@@ -35,6 +35,21 @@ describe("summarize", () => {
 			makespan: 0,
 			utilization: 0,
 			throughput: 0,
+		});
+	});
+
+	describe("averageResults", () => {
+		it("averages turnaround and waiting across results", () => {
+			const { results } = fcfs(SAMPLE_WORKLOAD);
+
+			expect(averageResults(results)).toEqual({
+				turnaround: 7.4,
+				waiting: 4.6,
+			});
+		});
+
+		it("returns zero averages when there are no results", () => {
+			expect(averageResults([])).toEqual({ turnaround: 0, waiting: 0 });
 		});
 	});
 });

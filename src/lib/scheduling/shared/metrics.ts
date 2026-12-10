@@ -1,10 +1,17 @@
 // Aggregate measures for a computed schedule.
-import type { Schedule, ScheduleSummary } from "./types.ts";
+import type { ProcessResult, Schedule, ScheduleSummary } from "./types.ts";
 
 const average = (values: readonly number[]): number =>
 	values.length === 0
 		? 0
 		: values.reduce((sum, value) => sum + value, 0) / values.length;
+
+export function averageResults(results: readonly ProcessResult[]) {
+	return {
+		turnaround: average(results.map(({ turnaround }) => turnaround)),
+		waiting: average(results.map(({ waiting }) => waiting)),
+	};
+}
 
 export function summarize({ segments, results }: Schedule): ScheduleSummary {
 	const makespan = segments.at(-1)?.end ?? 0;
@@ -13,10 +20,11 @@ export function summarize({ segments, results }: Schedule): ScheduleSummary {
 			segment.kind === "run" ? sum + segment.end - segment.start : sum,
 		0,
 	);
+	const averages = averageResults(results);
 
 	return {
-		averageWaiting: average(results.map(({ waiting }) => waiting)),
-		averageTurnaround: average(results.map(({ turnaround }) => turnaround)),
+		averageWaiting: averages.waiting,
+		averageTurnaround: averages.turnaround,
 		averageResponse: average(results.map(({ response }) => response)),
 		makespan,
 		utilization: makespan === 0 ? 0 : busy / makespan,
