@@ -272,7 +272,19 @@ const progress = (start: number, end: number): number =>
 	}
 }
 
+.timeline[data-printing] *,
+.timeline[data-printing] *::after {
+	transition: none;
+}
+
 @media print {
+	:global(
+		body[data-gantt-print]
+			*:not(:has([data-printing])):not([data-printing], [data-printing] *)
+	) {
+		display: none;
+	}
+
 	:global(body[data-gantt-print] *) {
 		visibility: hidden;
 	}
@@ -283,12 +295,9 @@ const progress = (start: number, end: number): number =>
 	}
 
 	.timeline[data-printing] {
-		position: fixed;
-		inset: 15mm 15mm auto;
-		width: auto;
-		height: auto;
+		position: absolute;
+		inset: 0 0 auto;
 		margin: 0;
-		align-content: start;
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
 	}
