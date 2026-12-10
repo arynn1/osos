@@ -4,7 +4,6 @@ import X from "@lucide/svelte/icons/x";
 import { untrack } from "svelte";
 import {
 	ALGORITHMS,
-	findAlgorithm,
 	ROUND_ROBIN_QUANTUM,
 	SAMPLE_WORKLOAD,
 } from "#lib/algorithms/registry.ts";
@@ -33,7 +32,7 @@ import {
 	winners,
 } from "#lib/scheduling/shared/compare.ts";
 import { snapshotAt } from "#lib/scheduling/shared/snapshot.ts";
-import type { Process, Schedule } from "#lib/scheduling/shared/types.ts";
+import type { Process } from "#lib/scheduling/shared/types.ts";
 
 let processes = $state<Process[]>(
 	SAMPLE_WORKLOAD.map(({ id, arrival, burst, priority }) => ({
@@ -122,17 +121,32 @@ function exportQuantum(slug: string): number | undefined {
 	return undefined;
 }
 
-function ganttImage(slug: string, schedule: Schedule): GanttImage {
-	const entry = findAlgorithm(slug);
+function ganttImage(): GanttImage {
 	return {
-		schedule,
+		title: "Compare",
 		time: playback.tick,
-		title: entry?.name ?? slug,
-		details: ganttDetails({
-			quantum: exportQuantum(slug),
-			preemptive: slug === "priority" ? priorityPreemptive : undefined,
-		}),
+		details: [],
+		rows: rows.flatMap(({ slug, shortName, schedule }) =>
+			schedule
+				? [
+						{
+							label: shortName,
+							schedule,
+							details: ganttDetails({
+								quantum: exportQuantum(slug),
+								preemptive:
+									slug === "priority" ? priorityPreemptive : undefined,
+							}),
+						},
+					]
+				: [],
+		),
 	};
+}
+
+function ganttFilename(): string {
+	const slugs = rows.map(({ slug }) => slug).join("-");
+	return exportFilename(`comparison-${slugs}`, "gantt", "png", new Date());
 }
 
 function exportProcessesCsv(): void {
@@ -240,27 +254,11 @@ function exportProcessesCsv(): void {
 					<div class="timeline-row">
 						<span class="timeline-label">{row.shortName}</span>
 						{#if row.schedule}
-							{@const schedule = row.schedule}
-							<div class="timeline-chart">
-								<div class="timeline-export">
-									<CopyImageButton
-										image={() => ganttImage(row.slug, schedule)}
-										filename={() =>
-											exportFilename(
-												row.slug,
-												"gantt",
-												"png",
-												new Date(),
-												exportQuantum(row.slug),
-											)}
-									/>
-								</div>
-								<TimelineChart
-									schedule={row.schedule}
-									time={playback.time}
-									isLive={playback.isPlaying}
-								/>
-							</div>
+							<TimelineChart
+								schedule={row.schedule}
+								time={playback.time}
+								isLive={playback.isPlaying}
+							/>
 						{:else}
 							<span class="error" role="alert">{row.error}</span>
 						{/if}
@@ -269,7 +267,11 @@ function exportProcessesCsv(): void {
 			</div>
 
 			<div class="playback-row">
-				<PlaybackControls {playback} />
+				<PlaybackControls {playback}>
+					{#snippet actions()}
+						<CopyImageButton image={ganttImage} filename={ganttFilename} />
+					{/snippet}
+				</PlaybackControls>
 			</div>
 
 			<div class="scroller">
@@ -460,17 +462,6 @@ function exportProcessesCsv(): void {
 	grid-template-columns: 5rem minmax(0, 1fr);
 	align-items: center;
 	gap: var(--space-4);
-}
-
-.timeline-chart {
-	min-inline-size: 0;
-}
-
-.timeline-export {
-	display: flex;
-	justify-content: flex-end;
-	gap: var(--space-2);
-	padding-block-end: var(--space-3);
 }
 
 .timeline-label {

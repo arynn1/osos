@@ -1,7 +1,7 @@
 // Renders a gantt image to PNG and copies it, downloading it when the clipboard refuses.
 import { PROCESS_COLORS } from "#lib/algorithms/timeline.ts";
 import { downloadBlob } from "#lib/components/algorithm/shared/download.ts";
-import { IMAGE_HEIGHT, IMAGE_WIDTH, type ImageTheme } from "./image.ts";
+import type { ImageTheme } from "./image.ts";
 
 const SCALE = 2;
 
@@ -35,8 +35,8 @@ export async function renderPng(svg: string): Promise<Blob> {
 	await image.decode();
 
 	const canvas = document.createElement("canvas");
-	canvas.width = IMAGE_WIDTH * SCALE;
-	canvas.height = IMAGE_HEIGHT * SCALE;
+	canvas.width = image.naturalWidth * SCALE;
+	canvas.height = image.naturalHeight * SCALE;
 	const context = canvas.getContext("2d");
 	if (!context) throw new Error("Canvas is not available to draw the image.");
 	context.drawImage(image, 0, 0, canvas.width, canvas.height);

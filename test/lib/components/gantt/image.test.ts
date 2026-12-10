@@ -4,6 +4,7 @@ import {
 	ganttDetails,
 	ganttSvg,
 	type ImageTheme,
+	imageHeight,
 } from "#lib/components/gantt/image.ts";
 import type { Schedule } from "#lib/scheduling/shared/types.ts";
 
@@ -49,13 +50,18 @@ const schedule: Schedule = {
 	],
 };
 
-const image = (overrides: Partial<GanttImage> = {}): GanttImage => ({
-	schedule,
-	time: 10,
-	title: "Round Robin",
-	details: ["Q = 2"],
-	...overrides,
-});
+const image = (
+	overrides: Partial<GanttImage> & { schedule?: Schedule } = {},
+): GanttImage => {
+	const { schedule: rowSchedule = schedule, ...rest } = overrides;
+	return {
+		title: "Round Robin",
+		time: 10,
+		details: ["Q = 2"],
+		rows: [{ label: "Round Robin", schedule: rowSchedule, details: [] }],
+		...rest,
+	};
+};
 
 const parse = (svg: string): Document =>
 	new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -72,7 +78,7 @@ describe("ganttSvg", () => {
 
 		expect(root.nodeName).toBe("svg");
 		expect(root.getAttribute("width")).toBe("1200");
-		expect(root.getAttribute("height")).toBe("440");
+		expect(root.getAttribute("height")).toBe(String(imageHeight(image())));
 		expect(parse(svg).querySelector("parsererror")).toBeNull();
 	});
 
@@ -179,6 +185,67 @@ describe("ganttSvg", () => {
 		expect(numbers.length).toBeLessThan(61);
 		expect(numbers.at(-1)).toBe("60");
 		expect(shown.filter((text) => /^P\d+$/.test(text))).toHaveLength(0);
+	});
+});
+
+describe("ganttSvg with several rows", () => {
+	const short: Schedule = {
+		segments: [{ kind: "run", process: "P1", start: 0, end: 5 }],
+		results: [
+			{
+				id: "P1",
+				arrival: 0,
+				burst: 5,
+				start: 0,
+				completion: 5,
+				turnaround: 5,
+				waiting: 0,
+				response: 0,
+			},
+		],
+	};
+	const compared = (time: number): GanttImage => ({
+		title: "Compare",
+		time,
+		details: [],
+		rows: [
+			{ label: "FCFS", schedule, details: [] },
+			{ label: "RR", schedule: short, details: ["Q = 2"] },
+		],
+	});
+
+	it("stacks one labelled lane per row", () => {
+		const svg = ganttSvg(compared(10), theme);
+		const shown = texts(svg);
+
+		expect(shown).toContain("Compare");
+		expect(shown.some((text) => text.startsWith("FCFS"))).toBe(true);
+		expect(shown.some((text) => text.startsWith("RR Q = 2"))).toBe(true);
+		expect(parse(svg).documentElement.getAttribute("height")).toBe(
+			String(imageHeight(compared(10))),
+		);
+	});
+
+	it("draws every row on one shared time scale", () => {
+		const rects = [
+			...parse(ganttSvg(compared(10), theme)).querySelectorAll("rect"),
+		].filter((rect) => rect.getAttribute("fill") === "p1");
+		const [fcfsBlock, rrBlock] = rects;
+
+		expect(fcfsBlock.getAttribute("width")).not.toBe(
+			rrBlock.getAttribute("width"),
+		);
+		expect(Number(rrBlock.getAttribute("width"))).toBeGreaterThan(
+			Number(fcfsBlock.getAttribute("width")),
+		);
+	});
+
+	it("puts each row's metrics on its heading line", () => {
+		const shown = texts(ganttSvg(compared(10), theme));
+
+		expect(shown).toContain(
+			"DONE 1 / 1 · WAITING 0.00 · TURNAROUND 5.00 · RESPONSE 0.00 · CPU UTILIZATION 100%",
+		);
 	});
 });
 

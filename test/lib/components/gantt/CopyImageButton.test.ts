@@ -5,13 +5,19 @@ import * as copy from "#lib/components/gantt/copy.ts";
 import type { GanttImage } from "#lib/components/gantt/image.ts";
 
 const image = (): GanttImage => ({
-	schedule: {
-		segments: [{ kind: "run", process: "P1", start: 0, end: 2 }],
-		results: [],
-	},
-	time: 2,
 	title: "FCFS",
+	time: 2,
 	details: [],
+	rows: [
+		{
+			label: "FCFS",
+			schedule: {
+				segments: [{ kind: "run", process: "P1", start: 0, end: 2 }],
+				results: [],
+			},
+			details: [],
+		},
+	],
 });
 
 describe("CopyImageButton", () => {
@@ -27,8 +33,13 @@ describe("CopyImageButton", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Copy image" }));
 
 		expect(copyImage).toHaveBeenCalledWith(expect.any(Promise), "fcfs.png");
-		expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
-		expect(screen.getByRole("status")).toHaveTextContent("Copied");
+		await vi.waitFor(() =>
+			expect(screen.getByRole("status")).toHaveTextContent("Image copied"),
+		);
+		expect(screen.getByRole("button", { name: "Copy image" })).toHaveAttribute(
+			"data-status",
+			"copied",
+		);
 	});
 
 	it("says when the copy failed", async () => {
@@ -38,8 +49,8 @@ describe("CopyImageButton", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Copy image" }));
 
-		expect(
-			await screen.findByRole("button", { name: "Copy failed" }),
-		).toBeVisible();
+		await vi.waitFor(() =>
+			expect(screen.getByRole("status")).toHaveTextContent("Copy failed"),
+		);
 	});
 });

@@ -107,16 +107,17 @@ const isPriority = $derived(algorithm.startsWith("priority-"));
 const entry = $derived(findAlgorithm(isPriority ? "priority" : algorithm));
 
 function ganttImage(schedule: Schedule): GanttImage {
+	const title = entry?.name ?? algorithm;
 	return {
-		schedule,
+		title,
 		time: playback.tick,
-		title: entry?.name ?? algorithm,
 		details: ganttDetails({
 			quantum,
 			preemptive: isPriority
 				? !algorithm.endsWith("non-preemptive")
 				: undefined,
 		}),
+		rows: [{ label: title, schedule, details: [] }],
 	};
 }
 </script>
@@ -129,20 +130,21 @@ function ganttImage(schedule: Schedule): GanttImage {
 				<p class="visually-hidden" aria-live="polite">{story}</p>
 				<Stage schedule={outcome.schedule} {snapshot} time={playback.time} />
 				<div class="timeline">
-					<div class="timeline-export">
-						<CopyImageButton
-							image={() => ganttImage(schedule)}
-							filename={() =>
-								exportFilename(algorithm, "gantt", "png", new Date(), quantum)}
-						/>
-					</div>
 					<TimelineChart
 						schedule={outcome.schedule}
 						time={playback.time}
 						isLive={playback.isPlaying}
 					/>
 				</div>
-				<PlaybackControls {playback} />
+				<PlaybackControls {playback}>
+					{#snippet actions()}
+						<CopyImageButton
+							image={() => ganttImage(schedule)}
+							filename={() =>
+								exportFilename(algorithm, "gantt", "png", new Date(), quantum)}
+						/>
+					{/snippet}
+				</PlaybackControls>
 			{:else}
 				<p class="error" role="alert">{outcome.error}</p>
 			{/if}
@@ -183,13 +185,6 @@ function ganttImage(schedule: Schedule): GanttImage {
 .timeline {
 	padding: var(--space-6) var(--gutter) var(--space-4);
 	border-bottom: var(--hairline);
-}
-
-.timeline-export {
-	display: flex;
-	gap: var(--space-2);
-	justify-content: flex-end;
-	padding-block-end: var(--space-3);
 }
 
 .workload {
