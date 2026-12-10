@@ -24,15 +24,15 @@ Page layouts built from the foundations in [design.md](design.md).
 - **Coming soon.** An algorithm without a simulator shows the hatch band, then a centred block: a hatched ghost slot with a construction icon, "Simulator in progress" eyebrow, the algorithm's name and summary, centred in a block as tall as a simulator (74.5rem, 54rem from 1024px). The intro's back link is the way out.
 - **Not found and errors.** `+error.svelte` renders `site/NotFound`, a centred state like coming soon: a hatched ghost slot with an icon (search-x, or triangle-exclamation-point for other errors), the status in large accent mono, "Page not found." (or "Something went wrong."), one line, and one outline "Go back home" button.
 - **Workspace.** `algorithm/shared/Workspace`, shared by every simulator: each page passes its scheduler call, processes hint, optional ready-queue comparator, and optional header control (quantum, preemptive switch). One framed column of hairline blocks, top to bottom: the stage, the timeline, the playback row, then the process table. Nothing is sticky but the header.
-- **Scenario picker.** `algorithm/shared/ScenarioPicker`, in the process table's header between the hint and the page's control. Below 768px it takes the control's place on the title row when the page has no control (FCFS, SJF, SRTF); otherwise it gets its own row under the title and the select stretches to the gutter: a "Scenario" eyebrow and a `ui/Select`. Picking a preset (`algorithms/presets.ts`) replaces the processes, dropping priorities on pages that hide them, and rewinds the clock to 0. The select shows whichever preset matches the table, or "Custom" once a value is edited.
+- **Scenario picker.** `algorithm/shared/ScenarioPicker`, in the process table's header between the hint and the page's control. Below 768px it takes the control's place on the title row when the page has no control (FCFS, SJF, SRTF); otherwise it gets its own row under the title and the select stretches to the gutter: a "Scenario" eyebrow and a `ui/Select`. Each preset (`algorithms/presets.ts`) is built for the table's current process count, raised to its minimum when the table has fewer. Picking one replaces the processes, dropping priorities on pages that hide them, and rewinds the clock to 0. The select shows whichever preset matches the table at its current count, or "Custom" once a value is edited.
 
-  | Preset                | Shows                                                                      |
-  | --------------------- | -------------------------------------------------------------------------- |
-  | Textbook              | The default five-process sample workload                                   |
-  | Convoy effect         | A 12-tick job arrives first and short jobs wait behind it under FCFS       |
-  | Idle CPU              | Arrival gaps that leave the CPU idle (hatched on the timeline)             |
-  | Simultaneous arrivals | Every process arrives at 0, so tie-breaking decides the order              |
-  | Starvation            | A priority-20 job arrives at 1 and finishes last under priority scheduling |
+  | Preset                | Min | Shows                                                                              |
+  | --------------------- | --- | ---------------------------------------------------------------------------------- |
+  | Textbook              | 1   | Staggered arrivals with short varied bursts; five processes is the sample workload |
+  | Convoy effect         | 2   | A 12-tick job arrives first and short jobs wait behind it under FCFS               |
+  | Idle CPU              | 3   | Processes arrive in pairs, seven ticks apart, leaving the CPU idle between them    |
+  | Simultaneous arrivals | 2   | Every process arrives at 0, so tie-breaking decides the order                      |
+  | Starvation            | 3   | A priority-20 job arrives at 1 and finishes last under priority scheduling         |
 - **Stage.** Four lanes (Arriving, Ready queue, CPU, Done) divided by hairlines. Chips are square process swatches; arriving chips are outlined, done chips are washed out. The CPU lane gets an accent border while it runs something, and its meter fill is accent.
 - **Empty states** are ghost slots: a hatched, dashed chip the size of a real one with a faint caption ("All arrived", "No one waiting", "None finished", "Idle"), centred in the lane.
 - **Timeline.** Square blocks in a hairline track; future time is empty, idle time hatched; the running block's label uses a difference blend so it reads over both halves. The playhead is a 2px accent line with a square head.

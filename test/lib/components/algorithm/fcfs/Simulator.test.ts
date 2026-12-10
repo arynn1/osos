@@ -169,10 +169,10 @@ describe("Simulator", () => {
 		);
 
 		const table = screen.getByRole("table", { name: "Processes" });
-		expect(within(table).getAllByRole("rowheader")).toHaveLength(4);
+		expect(within(table).getAllByRole("rowheader")).toHaveLength(5);
 		expect(screen.getByRole("slider", { name: "Time" })).toHaveAttribute(
 			"aria-valuetext",
-			"t = 0 of 17",
+			"t = 0 of 18",
 		);
 		expect(
 			screen.queryByRole("spinbutton", { name: /^Priority for/ }),

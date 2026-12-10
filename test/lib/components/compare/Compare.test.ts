@@ -270,16 +270,16 @@ describe("Compare", () => {
 
 		expect(
 			screen.getAllByRole("spinbutton", { name: /^Burst time for/ }),
-		).toHaveLength(4);
+		).toHaveLength(5);
 		expect(
 			within(resultsRow("FCFS")).getAllByRole("cell")[1],
-		).toHaveTextContent("9.25");
+		).toHaveTextContent("10.40");
 		expect(
 			within(resultsRow("SRTF")).getAllByRole("cell")[1],
-		).toHaveTextContent("2.00");
+		).toHaveTextContent("2.20");
 		expect(screen.getByRole("slider", { name: "Time" })).toHaveAttribute(
 			"aria-valuetext",
-			"t = 0 of 17",
+			"t = 0 of 18",
 		);
 	});
 });

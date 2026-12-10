@@ -85,13 +85,13 @@ describe("Priority Simulator", () => {
 		await fireEvent.click(screen.getByRole("combobox", { name: "Scenario" }));
 		await fireEvent.click(screen.getByRole("option", { name: "Starvation" }));
 		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {
-			target: { value: "20" },
+			target: { value: "16" },
 		});
 
 		expect(
 			screen.getByRole("spinbutton", { name: "Priority for P2" }),
 		).toHaveAttribute("aria-valuenow", "20");
-		expect(cell("P2", "Waiting")).toHaveTextContent("16");
+		expect(cell("P2", "Waiting")).toHaveTextContent("12");
 	});
 
 	it("gives a new process a random priority", async () => {
