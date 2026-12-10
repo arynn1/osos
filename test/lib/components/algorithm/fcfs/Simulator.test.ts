@@ -157,6 +157,43 @@ describe("Simulator", () => {
 		}
 	});
 
+	it("exports the Gantt CSV at the current tick without moving the clock", async () => {
+		vi.useFakeTimers({
+			toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+		});
+		let exported: Blob | undefined;
+		vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+			if (blob instanceof Blob) exported = blob;
+			return "blob:gantt";
+		});
+		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		try {
+			render(Simulator, { props: { algorithm: "fcfs" } });
+			const slider = screen.getByRole("slider", {
+				name: "Time",
+			}) as HTMLInputElement;
+
+			await fireEvent.click(screen.getByRole("button", { name: "Play" }));
+			await vi.advanceTimersByTimeAsync(TICK_MS * 3.6);
+			await tick();
+			const before = Number(slider.value);
+
+			const timelineExport = screen
+				.getAllByRole("button", { name: "Export CSV" })
+				.find((button) => button.closest(".timeline-export"));
+			if (!timelineExport) throw new Error("Missing timeline CSV export.");
+			await fireEvent.click(timelineExport);
+
+			expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+			expect(Number(slider.value)).toBe(before);
+			expect(await exported?.text()).toMatch(/^Current time,3\n/);
+		} finally {
+			vi.useRealTimers();
+			vi.restoreAllMocks();
+		}
+	});
+
 	it("loads a scenario and rewinds the clock", async () => {
 		render(Simulator);
 		await fireEvent.input(screen.getByRole("slider", { name: "Time" }), {

@@ -91,7 +91,6 @@ playCues(() => snapshot);
 let isPrinting = $state(false);
 
 async function exportGanttPdf(): Promise<void> {
-	playback.seek(Math.round(playback.time));
 	await printGantt(
 		exportFilename(algorithm, "gantt", "pdf", new Date(), quantum),
 		(next) => {
@@ -105,10 +104,9 @@ function exportGanttCsv(): void {
 	if (!currentSchedule)
 		throw new Error("Cannot export the Gantt chart without a schedule.");
 
-	playback.seek(Math.round(playback.time));
 	downloadCsv(
 		exportFilename(algorithm, "gantt", "csv", new Date(), quantum),
-		ganttCsv(currentSchedule, playback.time),
+		ganttCsv(currentSchedule, playback.tick),
 	);
 }
 </script>
@@ -132,7 +130,7 @@ function exportGanttCsv(): void {
 					</div>
 					<TimelineChart
 						schedule={outcome.schedule}
-						time={playback.time}
+						time={isPrinting ? playback.tick : playback.time}
 						isLive={playback.isPlaying}
 						{isPrinting}
 					/>

@@ -122,7 +122,6 @@ function exportQuantum(slug: string): number | undefined {
 let printingSlug = $state<string | null>(null);
 
 async function exportGanttPdf(slug: string): Promise<void> {
-	playback.seek(Math.round(playback.time));
 	await printGantt(
 		exportFilename(slug, "gantt", "pdf", new Date(), exportQuantum(slug)),
 		(isPrinting) => {
@@ -132,10 +131,9 @@ async function exportGanttPdf(slug: string): Promise<void> {
 }
 
 function exportGanttCsv(slug: string, schedule: Schedule): void {
-	playback.seek(Math.round(playback.time));
 	downloadCsv(
 		exportFilename(slug, "gantt", "csv", new Date(), exportQuantum(slug)),
-		ganttCsv(schedule, playback.time),
+		ganttCsv(schedule, playback.tick),
 	);
 }
 </script>
@@ -254,7 +252,9 @@ function exportGanttCsv(slug: string, schedule: Schedule): void {
 								</div>
 								<TimelineChart
 									schedule={row.schedule}
-									time={playback.time}
+									time={printingSlug === row.slug
+										? playback.tick
+										: playback.time}
 									isLive={playback.isPlaying}
 									isPrinting={printingSlug === row.slug}
 								/>
