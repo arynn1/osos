@@ -12,6 +12,7 @@ import Plus from "@lucide/svelte/icons/plus";
 import Repeat from "@lucide/svelte/icons/repeat";
 import Timer from "@lucide/svelte/icons/timer";
 import X from "@lucide/svelte/icons/x";
+import Zap from "@lucide/svelte/icons/zap";
 import {
 	MAX_ARRIVAL,
 	MAX_BURST,
@@ -78,6 +79,7 @@ const averages = $derived(
 		? {
 				turnaround: average(results.map((result) => result.turnaround)),
 				waiting: average(results.map((result) => result.waiting)),
+				response: average(results.map((result) => result.response)),
 			}
 		: null,
 );
@@ -144,7 +146,7 @@ function add(): void {
 			{#if showOutcome}
 				<col class="col-status">
 				<col class="col-output" span="2">
-				<col class="col-metric" span="2">
+				<col class="col-metric" span="3">
 			{/if}
 			<col class="col-action">
 		</colgroup>
@@ -169,6 +171,9 @@ function add(): void {
 					</th>
 					<th scope="col" class="explained">
 						{@render heading(Hourglass, "Waiting", "Turnaround − Burst")}
+					</th>
+					<th scope="col" class="explained">
+						{@render heading(Zap, "Response", "Start − Arrival")}
 					</th>
 				{/if}
 				<th scope="col"><span class="visually-hidden">Remove</span></th>
@@ -232,6 +237,7 @@ function add(): void {
 						<td class="numeric">{shown(result?.completion, finished)}</td>
 						<td class="numeric">{shown(result?.turnaround, finished)}</td>
 						<td class="numeric strong">{shown(result?.waiting, started)}</td>
+						<td class="numeric">{shown(result?.response, started)}</td>
 					{/if}
 					<td class="actions">
 						<button
@@ -261,6 +267,7 @@ function add(): void {
 					<td class="numeric">—</td>
 					<td class="numeric">{shownAverage(averages?.turnaround)}</td>
 					<td class="numeric strong">{shownAverage(averages?.waiting)}</td>
+					<td class="numeric">{shownAverage(averages?.response)}</td>
 					<td></td>
 				</tr>
 			</tfoot>
@@ -289,7 +296,7 @@ function add(): void {
 
 .table {
 	width: 100%;
-	min-width: calc(2 * var(--gutter) + 63rem);
+	min-width: calc(2 * var(--gutter) + 71rem);
 	table-layout: fixed;
 	border-collapse: collapse;
 	font-family: var(--font-mono);
@@ -298,23 +305,23 @@ function add(): void {
 }
 
 .table[data-priority] {
-	min-width: calc(2 * var(--gutter) + 70.75rem);
+	min-width: calc(2 * var(--gutter) + 78.25rem);
 }
 
 .table:not([data-outcome]) {
-	min-width: calc(2 * var(--gutter) + 25rem);
+	min-width: calc(2 * var(--gutter) + 22.25rem);
 }
 
 .table:not([data-outcome])[data-priority] {
-	min-width: calc(2 * var(--gutter) + 32.75rem);
+	min-width: calc(2 * var(--gutter) + 29.5rem);
 }
 
 .col-process {
-	width: calc(var(--gutter) + 6rem);
+	width: calc(var(--gutter) + 5.25rem);
 }
 
 .col-input {
-	width: 7.75rem;
+	width: 7.25rem;
 }
 
 .col-status {
@@ -326,7 +333,7 @@ function add(): void {
 }
 
 .col-metric {
-	width: 9.5rem;
+	width: 8.25rem;
 }
 
 .col-action {
@@ -390,6 +397,7 @@ tfoot .label {
 }
 
 .input {
+	padding-inline: var(--space-2);
 	text-align: start;
 }
 
