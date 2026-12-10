@@ -10,15 +10,15 @@ How the code is written. Like [design.md](design.md) and [pages.md](pages.md), i
 
 ## Layout
 
-| Path                                                    | Holds                                                                                         |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `src/lib/scheduling/<slug>/`                            | One pure scheduler per algorithm: processes (and options) in, a `Schedule` out                |
-| `src/lib/scheduling/shared/`                            | Types, validation, snapshots, narration and metrics every scheduler shares                    |
-| `src/lib/algorithms/`                                   | The catalogue: names, modes, taglines, the sample workload, scenario presets and input limits |
-| `src/lib/components/algorithm/`                         | Algorithm pages: `<slug>/Simulator.svelte`, plus `shared/` for the workspace parts            |
-| `src/lib/components/landing/`, `site/`, `ui/`, `gantt/` | Landing sections, site chrome, page-agnostic UI, timeline charts                              |
-| `src/lib/styles/`                                       | `tokens.css` and `global.css`                                                                 |
-| `test/`                                                 | Every test, mirroring `src/lib` (`test/lib/...`); never next to the source                    |
+| Path                                                    | Holds                                                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/scheduling/<slug>/`                            | One pure scheduler per algorithm: processes (and options) in, a `Schedule` out                                       |
+| `src/lib/scheduling/shared/`                            | Types, validation, snapshots, narration and metrics every scheduler shares                                           |
+| `src/lib/algorithms/`                                   | The catalogue: names, modes, taglines, the sample workload, scenario presets, input limits and random process values |
+| `src/lib/components/algorithm/`                         | Algorithm pages: `<slug>/Simulator.svelte`, plus `shared/` for the workspace parts                                   |
+| `src/lib/components/landing/`, `site/`, `ui/`, `gantt/` | Landing sections, site chrome, page-agnostic UI, timeline charts                                                     |
+| `src/lib/styles/`                                       | `tokens.css` and `global.css`                                                                                        |
+| `test/`                                                 | Every test, mirroring `src/lib` (`test/lib/...`); never next to the source                                           |
 
 Group by feature, not by file type. Inside a feature folder, name files by role without repeating the folder: `scheduling/priority/scheduler.ts`, not `priority-scheduler.ts`.
 

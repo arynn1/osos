@@ -19,6 +19,7 @@ import {
 	MAX_PRIORITY,
 	MAX_PROCESSES,
 } from "#lib/algorithms/limits.ts";
+import { randomProcess } from "#lib/algorithms/random.ts";
 import { processColor, processNumber } from "#lib/algorithms/timeline.ts";
 import type { ProcessStatus } from "#lib/scheduling/shared/snapshot.ts";
 import type { Process, ProcessResult } from "#lib/scheduling/shared/types.ts";
@@ -104,16 +105,7 @@ function remove(index: number): void {
 
 function add(): void {
 	const next = Math.max(0, ...processes.map(({ id }) => processNumber(id))) + 1;
-	const arrival = processes.at(-1)?.arrival ?? 0;
-	onChange([
-		...processes,
-		{
-			id: `P${next}`,
-			arrival,
-			burst: 2,
-			...(showPriority ? { priority: MAX_PRIORITY } : {}),
-		},
-	]);
+	onChange([...processes, randomProcess(`P${next}`, showPriority)]);
 }
 </script>
 
